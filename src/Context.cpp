@@ -3,27 +3,53 @@
 //
 // Context.cpp
 
+#define VMA_IMPLEMENTATION
+#include <vma/vk_mem_alloc.h>
+
 #include "../include/vkvw/Context.h"
 
 #include <iostream>
 #include <string_view>
 #include <unordered_set>
 
+
 namespace vkvw
 {
     Context::~Context()
     {
-        vkDeviceWaitIdle(device);
+        if (device != VK_NULL_HANDLE)
+        {
+            vkDeviceWaitIdle(device);
 
+            if (immediateFence != VK_NULL_HANDLE)
+                vkDestroyFence(device, immediateFence, nullptr);
+            if (immediateBuffer != VK_NULL_HANDLE)
+                vkFreeCommandBuffers(device, commandPool, 1, &immediateBuffer);
+            if (allocator != VK_NULL_HANDLE)
+                vmaDestroyAllocator(allocator);
+            if (commandPool != VK_NULL_HANDLE)
+                vkDestroyCommandPool(device, commandPool, nullptr);
 
-        vkDestroyFence(device, immediateFence, nullptr);
-        vkFreeCommandBuffers(device, commandPool, 1, &immediateBuffer);
-        vmaDestroyAllocator(allocator);
-        vkDestroyCommandPool(device, commandPool, nullptr);
-        vkDestroyDevice(device, nullptr);
-        vkDestroySurfaceKHR(instance, surface, nullptr);
-        vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
-        vkDestroyInstance(instance, nullptr);
+            vkDestroyDevice(device, nullptr);
+        }
+
+        if (instance != VK_NULL_HANDLE)
+        {
+            if (surface != VK_NULL_HANDLE)
+                vkDestroySurfaceKHR(instance, surface, nullptr);
+
+            if (debugMessenger != VK_NULL_HANDLE)
+            {
+                auto vkDestroyDebugMessenger = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
+                    vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
+                if (vkDestroyDebugMessenger)
+                {
+                    vkDestroyDebugMessenger(instance, debugMessenger, nullptr);
+                }
+            }
+
+            vkDestroyInstance(instance, nullptr);
+        }
     }
 
     template <typename FeatureStruct>
@@ -65,11 +91,11 @@ namespace vkvw
 
         if (enableValidation && !CreateDebugMessenger()) return false;
 
-        if (CreateCommandPool()) return false;
+        if (!CreateCommandPool()) return false;
 
         CreateQueues();
 
-        if (CreateAllocator()) return false;
+        if (!CreateAllocator()) return false;
 
         return true;
     }
@@ -444,7 +470,7 @@ namespace vkvw
 
         return true;
     }
-    
+
     bool Context::submitImmediate(const std::function<void(VkCommandBuffer)>& recordCallback)
     {
         if (immediateBuffer == VK_NULL_HANDLE)
