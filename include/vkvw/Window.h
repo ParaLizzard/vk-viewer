@@ -23,6 +23,7 @@ namespace vkvw
         Window& operator=(const Window&) = delete;
         Window(Window&&) noexcept = delete;
         Window& operator=(Window&&) noexcept = delete;
+
         /**
         * @brief Enumerates required GLFW vulkan instance extensions
         *
@@ -50,6 +51,8 @@ namespace vkvw
 
         void PollEvents() { glfwPollEvents(); }
         bool ShouldClose() const {return glfwWindowShouldClose(window);}
+        int GetWidth() const { return width; }
+        int GetHeight() const { return height; }
 
     private:
         int width,height;
