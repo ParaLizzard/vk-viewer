@@ -1,2 +1,12 @@
 # Jetbrains idea folder
-.idea
+.idea/
+
+# Visual studio folder
+.vs/
+.vscode/
+
+# CMake build directories
+cmake-build-*
+
+# Compiled shaders
+*.spv
