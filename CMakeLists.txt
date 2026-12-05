@@ -48,6 +48,7 @@ add_library(vkvw STATIC
         include/vkvw/Assert.h
         include/vkvw/Log.h
         src/Log.cpp
+        src/VulkanUtils.cpp
 )
 add_library(vkvw::vkvw ALIAS vkvw)
 
