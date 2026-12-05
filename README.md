@@ -19,13 +19,13 @@ This project is heavily in early stages and should not be used yet!
 ```cmake
 include(FetchContent)
 FetchContent_Declare(
-    vk-viewer
-    GIT_REPOSITORY [https://github.com/paralizzard/vk-viewer.git](https://github.com/paralizzard/vk-viewer.git)
-    GIT_TAG        v0.1.0
+        vk-viewer
+        GIT_REPOSITORY https://github.com/paralizzard/vk-viewer.git
+        GIT_TAG        v0.1.0
 )
-FetchContent_MakeAvailable(vulkan_ml_viewer)
+FetchContent_MakeAvailable(vk-viewer)
 
-target_link_libraries(your_app PRIVATE VulkanMLViewer::Viewer)
+target_link_libraries(your_app PRIVATE vkvw::vkvw)
 ```
 
 ## Build Locally
