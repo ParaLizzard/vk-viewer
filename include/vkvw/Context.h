@@ -10,6 +10,7 @@
 #include <optional>
 #include <vulkan/vulkan.h>
 #include <initializer_list>
+#include <string_view>
 #include <vector>
 #include "Window.h"
 #include <vma/vk_mem_alloc.h>
@@ -37,8 +38,72 @@ namespace vkvw
         uint32_t subgroupSize = 32;
     };
 
+    /**
+     * @brief Type used to list enabled physical device features
+     */
     template <typename FeatureStruct>
     using FeatureList = std::initializer_list<VkBool32 FeatureStruct::*>;
+
+    /**
+     *  @brief Maps a Vulkan handle type to its corresponding VkObjectType enumerator.
+     */
+    template<typename T>
+    struct VulkanObjectTypeTraits;
+
+    /**
+    * @brief Defines explicit VulkanObjectTypeTraits specialization for a Vulkan handle type.
+    */
+    #define DEFINE_VK_OBJECT_TYPE_TRAIT(Type, EnumValue) \
+            template<> struct VulkanObjectTypeTraits<Type> { \
+                static constexpr VkObjectType value = EnumValue; \
+            };
+
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkInstance, VK_OBJECT_TYPE_INSTANCE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPhysicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDevice, VK_OBJECT_TYPE_DEVICE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueue, VK_OBJECT_TYPE_QUEUE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSemaphore, VK_OBJECT_TYPE_SEMAPHORE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkFence, VK_OBJECT_TYPE_FENCE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDeviceMemory, VK_OBJECT_TYPE_DEVICE_MEMORY)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkBuffer, VK_OBJECT_TYPE_BUFFER)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkImage, VK_OBJECT_TYPE_IMAGE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkEvent, VK_OBJECT_TYPE_EVENT)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueryPool, VK_OBJECT_TYPE_QUERY_POOL)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkBufferView, VK_OBJECT_TYPE_BUFFER_VIEW)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkImageView, VK_OBJECT_TYPE_IMAGE_VIEW)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkShaderModule, VK_OBJECT_TYPE_SHADER_MODULE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineCache, VK_OBJECT_TYPE_PIPELINE_CACHE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipeline, VK_OBJECT_TYPE_PIPELINE)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSampler, VK_OBJECT_TYPE_SAMPLER)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandPool, VK_OBJECT_TYPE_COMMAND_POOL)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSurfaceKHR, VK_OBJECT_TYPE_SURFACE_KHR)
+        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSwapchainKHR, VK_OBJECT_TYPE_SWAPCHAIN_KHR)
+
+    #undef DEFINE_VK_OBJECT_TYPE_TRAIT
+
+    /**
+     * @brief Struct used to store vulkan extension functions, which are dynamically loaded
+     */
+    struct ExtensionFunctions {
+            PFN_vkCreateDebugUtilsMessengerEXT pfnCreateDebugMessenger = nullptr;
+            PFN_vkDestroyDebugUtilsMessengerEXT pfnDestroyDebugMessenger = nullptr;
+            PFN_vkSetDebugUtilsObjectNameEXT pfnSetObjectName = nullptr;
+            PFN_vkSetDebugUtilsObjectTagEXT pfnSetObjectTag = nullptr;
+            PFN_vkCmdBeginDebugUtilsLabelEXT pfnCmdBeginLabel = nullptr;
+            PFN_vkCmdEndDebugUtilsLabelEXT pfnCmdEndLabel = nullptr;
+            PFN_vkCmdInsertDebugUtilsLabelEXT pfnCmdInsertLabel = nullptr;
+            PFN_vkQueueBeginDebugUtilsLabelEXT pfnQueueBeginLabel = nullptr;
+            PFN_vkQueueEndDebugUtilsLabelEXT pfnQueueEndLabel = nullptr;
+            PFN_vkCmdDrawMeshTasksEXT pfnCmdDrawMeshTasksEXT = nullptr;
+            PFN_vkCmdDrawMeshTasksIndirectEXT pfnCmdDrawMeshTasksIndirectEXT = nullptr;
+            PFN_vkCmdDrawMeshTasksIndirectCountEXT pfnCmdDrawMeshTasksIndirectCountEXT = nullptr;
+            PFN_vkGetCalibratedTimestampsEXT pfnGetCalibratedTimestampsEXT = nullptr;
+        };
 
     class Context
     {
@@ -70,6 +135,43 @@ namespace vkvw
         */
         bool submitImmediate(const std::function<void(VkCommandBuffer)>& recordCallback);
 
+        /**
+         *  @brief Sets name for a Vulkan object for debugging
+         *
+         *  @param objectHandle Any handle of the Vulkan object you wish to name
+         *  @param objectType Vulkan object type enum
+         *  @param name Name you wish to give to the Vulkan object
+         */
+        void SetObjectName(uint64_t objectHandle, VkObjectType objectType, std::string_view name) const;
+
+
+        /**
+         *  @brief Sets name for a Vulkan object with deduced ObjectType for debugging
+         *
+         *  @param handle Any handle of the Vulkan object you wish to name
+         *  @param name Name you wish to give to the Vulkan object
+         */
+        template<typename T>
+        void SetObjectName(T handle, std::string_view name) const
+        {
+            SetObjectName(reinterpret_cast<uint64_t>(handle), VulkanObjectTypeTraits<T>::value, name);
+        }
+
+        /**
+         *  @brief Associates arbitrary debug tag data with a Vulkan object.
+         *
+         *  @param objectHandle Any handle of the Vulkan object you wish to give a tag
+         *  @param objectType Vulkan object type enum
+         *  @param tag Application-defined tag identifier or name
+         *  @param tagSize Size of tagData in bytes.
+         *  @param tagData Pointer to the raw tag data buffer
+         */
+        void SetObjectTag(uint64_t objectHandle,
+                          VkObjectType objectType,
+                          uint64_t tag,
+                          size_t tagSize,
+                          const void *tagData) const;
+
         // Getters
         VkDevice& Device() { return device; }
         VkInstance& Instance() { return instance; }
@@ -90,29 +192,33 @@ namespace vkvw
         void CreateQueues();
         bool CreateCommandPool();
         bool CreateDebugMessenger();
+        void LoadExtensionFunctions();
 
         VkPhysicalDeviceProperties GetPhysicalDeviceProps(VkPhysicalDevice physicalDevice) const;
 
-        QueueFamilyIndices indices;
-        DeviceCapabilities capabilities{};
-        std::vector<const char*> enabledDeviceExtensions;
+        template <typename FnPtr>
+        void LoadInstanceProc(VkInstance instance, FnPtr& outFn, const char* name)
+        {
+            outFn = reinterpret_cast<FnPtr>(vkGetInstanceProcAddr(instance, name));
+        }
 
-        std::vector<VkPhysicalDevice> physicalDevices;
-        VkPhysicalDeviceProperties physicalDeviceProps{};
-        VkPhysicalDeviceFeatures physicalDeviceFeats{};
-        VkPhysicalDeviceMemoryProperties memoryProperties{};
-
-        // Required physical device extensions
-        const std::vector<const char*> requiredExtensions = {
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-            VK_EXT_MEMORY_BUDGET_EXTENSION_NAME,
-        };
+        template <typename FnPtr>
+        void LoadDeviceProc(VkDevice device, FnPtr& outFn, const char* name)
+        {
+            outFn = reinterpret_cast<FnPtr>(vkGetDeviceProcAddr(device, name));
+        }
 
         template <typename FeatureStruct>
         bool hasFeatureList(const FeatureStruct& supported, FeatureList<FeatureStruct> required);
 
         template <typename FeatureStruct>
         void enableFeatureList(FeatureStruct& featureList, FeatureList<FeatureStruct> enable);
+
+        // Required physical device extensions
+        const std::vector<const char*> requiredExtensions = {
+            VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+            VK_EXT_MEMORY_BUDGET_EXTENSION_NAME,
+        };
 
         /*
          *  Enabled physical device features
@@ -145,6 +251,16 @@ namespace vkvw
         FeatureList<VkPhysicalDeviceRayQueryFeaturesKHR> optionalRayQueryFeatures{
             &VkPhysicalDeviceRayQueryFeaturesKHR::rayQuery,
         };
+
+        ExtensionFunctions extFn{};
+        DeviceCapabilities capabilities{};
+        std::vector<const char*> enabledDeviceExtensions;
+
+        QueueFamilyIndices indices;
+        std::vector<VkPhysicalDevice> physicalDevices;
+        VkPhysicalDeviceProperties physicalDeviceProps{};
+        VkPhysicalDeviceFeatures physicalDeviceFeats{};
+        VkPhysicalDeviceMemoryProperties memoryProperties{};
 
         // Instances
         VkInstance instance = VK_NULL_HANDLE;

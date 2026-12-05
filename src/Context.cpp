@@ -40,12 +40,8 @@ namespace vkvw
 
             if (debugMessenger != VK_NULL_HANDLE)
             {
-                auto vkDestroyDebugMessenger = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
-                    vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
-                if (vkDestroyDebugMessenger)
-                {
-                    vkDestroyDebugMessenger(instance, debugMessenger, nullptr);
-                }
+                extFn.pfnDestroyDebugMessenger(instance, debugMessenger, nullptr);
+
             }
 
             vkDestroyInstance(instance, nullptr);
@@ -83,11 +79,17 @@ namespace vkvw
     {
         if (!CreateInstance(window, enableValidation)) return false;
 
+        // Load debug messenger functions
+        LoadInstanceProc(instance, extFn.pfnCreateDebugMessenger, "vkCreateDebugUtilsMessengerEXT");
+        LoadInstanceProc(instance, extFn.pfnDestroyDebugMessenger, "vkDestroyDebugUtilsMessengerEXT");
+
         window.CreateVulkanSurface(instance, surface);
 
         if (!CreatePhysicalDevice()) return false;
 
         if (!CreateLogicalDevice()) return false;
+
+        LoadExtensionFunctions();
 
         if (enableValidation && !CreateDebugMessenger()) return false;
 
@@ -122,14 +124,7 @@ namespace vkvw
         createInfo.pUserData = nullptr;
         createInfo.pNext = nullptr;
 
-        PFN_vkCreateDebugUtilsMessengerEXT vkCreateDebugMessenger;
-        vkCreateDebugMessenger = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT");
-        if (!vkCreateDebugMessenger)
-        {
-            return false;
-        }
-
-        if (vkCreateDebugMessenger(instance, &createInfo, nullptr, &debugMessenger) != VK_SUCCESS)
+        if (extFn.pfnCreateDebugMessenger(instance, &createInfo, nullptr, &debugMessenger) != VK_SUCCESS)
         {
             return false;
         }
@@ -531,5 +526,50 @@ namespace vkvw
         return props;
     }
 
+    void Context::SetObjectName(uint64_t objectHandle, VkObjectType objectType, std::string_view name) const
+    {
+        if (extFn.pfnSetObjectName && device != VK_NULL_HANDLE && objectHandle != 0) {
+            std::string nullTerminatedName(name);
+            VkDebugUtilsObjectNameInfoEXT info{
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
+                .pNext = nullptr,
+                .objectType = objectType,
+                .objectHandle = objectHandle,
+                .pObjectName = nullTerminatedName.c_str()
+            };
+            extFn.pfnSetObjectName(device, &info);
+        }
+    }
 
+    void Context::SetObjectTag(uint64_t objectHandle, VkObjectType objectType, uint64_t tag, size_t tagSize,
+        const void* tagData) const
+    {
+        if (extFn.pfnSetObjectTag && device != VK_NULL_HANDLE && objectHandle != 0) {
+            VkDebugUtilsObjectTagInfoEXT info{
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_TAG_INFO_EXT,
+                .pNext = nullptr,
+                .objectType = objectType,
+                .objectHandle = objectHandle,
+                .tagName = tag,
+                .tagSize = tagSize,
+                .pTag = tagData
+            };
+            extFn.pfnSetObjectTag(device, &info);
+        }
+    }
+
+    void Context::LoadExtensionFunctions() {
+        LoadDeviceProc(device, extFn.pfnSetObjectName, "vkSetDebugUtilsObjectNameEXT");
+        LoadDeviceProc(device, extFn.pfnSetObjectTag, "vkSetDebugUtilsObjectTagEXT");
+        LoadDeviceProc(device, extFn.pfnCmdBeginLabel, "vkCmdBeginDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnCmdEndLabel, "vkCmdEndDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnCmdInsertLabel, "vkCmdInsertLabelDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnQueueBeginLabel, "vkCmdQueueBeginDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnQueueEndLabel, "vkQueueEndLabelDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnQueueEndLabel, "vkQueueEndLabelDebugUtilsLabelEXT");
+        LoadDeviceProc(device, extFn.pfnCmdDrawMeshTasksEXT, "vkCmdDrawMeshTasksEXT");
+        LoadDeviceProc(device, extFn.pfnCmdDrawMeshTasksIndirectEXT, "vkCmdDrawMeshTasksIndirectEXT");
+        LoadDeviceProc(device, extFn.pfnCmdDrawMeshTasksIndirectCountEXT, "vkCmdDrawMeshTasksIndirectCountEXT");
+        LoadDeviceProc(device, extFn.pfnGetCalibratedTimestampsEXT, "vkGetCalibratedTimestampsEXT");
+    }
 }
