@@ -49,6 +49,7 @@ add_library(vkvw STATIC
         include/vkvw/Log.h
         src/Log.cpp
         src/VulkanUtils.cpp
+        include/vkvw/LinearBufferArena.h
 )
 add_library(vkvw::vkvw ALIAS vkvw)
 
