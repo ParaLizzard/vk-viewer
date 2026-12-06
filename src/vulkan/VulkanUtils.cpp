@@ -3,7 +3,7 @@
 //
 // VulkanUtils.cpp
 
-#include "vkvw/VulkanUtils.h"
+#include "../../include/vkvw/vulkan/VulkanUtils.h"
 #include <vector>
 
 namespace vkvw::Utils

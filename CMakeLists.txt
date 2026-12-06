@@ -36,20 +36,22 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(glfw)
 
 add_library(vkvw STATIC
-        src/Context.cpp
-        include/vkvw/Context.h
-        include/vkvw/Window.h
-        src/Window.cpp
-        include/vkvw/VulkanImage.h
-        include/vkvw/VulkanUtils.h
-        include/vkvw/VulkanBuffer.h
-        src/VulkanImage.cpp
-        src/VulkanBuffer.cpp
-        include/vkvw/Assert.h
-        include/vkvw/Log.h
-        src/Log.cpp
-        src/VulkanUtils.cpp
-        include/vkvw/LinearBufferArena.h
+        src/vulkan/Context.cpp
+        include/vkvw/vulkan/Context.h
+        include/vkvw/core/Window.h
+        src/core/Window.cpp
+        include/vkvw/vulkan/VulkanImage.h
+        include/vkvw/vulkan/VulkanUtils.h
+        include/vkvw/vulkan/VulkanBuffer.h
+        src/vulkan/VulkanImage.cpp
+        src/vulkan/VulkanBuffer.cpp
+        include/vkvw/core/Assert.h
+        include/vkvw/core/Log.h
+        src/core/Log.cpp
+        src/vulkan/VulkanUtils.cpp
+        include/vkvw/vulkan/LinearBufferArena.h
+        include/vkvw/vulkan/VulkanSwapchain.h
+        src/vulkan/VulkanSwapchain.cpp
 )
 add_library(vkvw::vkvw ALIAS vkvw)
 

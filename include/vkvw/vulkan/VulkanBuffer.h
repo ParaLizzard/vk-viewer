@@ -9,7 +9,7 @@
 #include "vma/vk_mem_alloc.h"
 #include <string_view>
 #include <span>
-#include "CoreDefines.h"
+#include "../core/CoreDefines.h"
 #include "Context.h"
 
 namespace vkvw {

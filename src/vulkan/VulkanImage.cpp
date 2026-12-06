@@ -3,10 +3,10 @@
 //
 // VulkanImage.cpp
 
-#include "../include/vkvw/VulkanImage.h"
+#include "../../include/vkvw/vulkan/VulkanImage.h"
 
-#include "vkvw/Assert.h"
-#include "vkvw/VulkanUtils.h"
+#include "../../include/vkvw/core/Assert.h"
+#include "vkvw/vulkan/VulkanUtils.h"
 
 namespace vkvw
 {

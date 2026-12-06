@@ -4,9 +4,9 @@
 // VulkanBuffer.cpp
 
 #include <cstring>
-#include "../include/vkvw/VulkanBuffer.h"
-#include "../include/vkvw/Context.h"
-#include "../include/vkvw/Assert.h"
+#include "../include/vkvw/vulkan/VulkanBuffer.h"
+#include "../../include/vkvw/vulkan/Context.h"
+#include "../../include/vkvw/core/Assert.h"
 
 namespace vkvw
 {

@@ -6,7 +6,7 @@
 #define VMA_IMPLEMENTATION
 #include <vma/vk_mem_alloc.h>
 
-#include "../include/vkvw/Context.h"
+#include "../../include/vkvw/vulkan/Context.h"
 
 #include <iostream>
 #include <string_view>

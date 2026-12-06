@@ -3,7 +3,7 @@
 //
 // Window.cpp
 
-#include "../include/vkvw/Window.h"
+#include "../../include/vkvw/core/Window.h"
 #include <iostream>
 
 namespace vkvw

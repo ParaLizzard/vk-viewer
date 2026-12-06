@@ -3,7 +3,7 @@
 //
 // Log.cpp
 
-#include "../include/vkvw/Log.h"
+#include "../../include/vkvw/core/Log.h"
 #include <cstdio>
 #include <string>
 

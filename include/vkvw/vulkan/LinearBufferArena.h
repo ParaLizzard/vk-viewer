@@ -6,12 +6,12 @@
 
 #pragma once
 
-#include "vkvw/VulkanBuffer.h"
+#include "VulkanBuffer.h"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-#include "Assert.h"
+#include "../core/Assert.h"
 
 namespace vkvw {
 
