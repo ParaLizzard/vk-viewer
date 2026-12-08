@@ -338,6 +338,12 @@ namespace vkvw
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
 
+            VkSurfaceCapabilitiesKHR surfaceCaps = GetPhysicalDeviceSurfaceCaps(pDevice);
+            tempCaps.surface = surfaceCaps;
+
+            auto presentModes = GetPhysicalDevicePresentModes(pDevice);
+            tempCaps.presentModes = presentModes;
+
             VkPhysicalDeviceMemoryProperties deviceMemoryProps{};
             vkGetPhysicalDeviceMemoryProperties(pDevice, &deviceMemoryProps);
             for (uint32_t i = 0; i < deviceMemoryProps.memoryHeapCount; ++i)
@@ -356,6 +362,10 @@ namespace vkvw
                 physicalDeviceFeats = supportedFeats2.features;
                 capabilities = tempCaps;
                 enabledDeviceExtensions = std::move(tempEnabledExts);
+                indicesVec.push_back(indices.graphicsFamily.value());
+                indicesVec.push_back(indices.presentFamily.value());
+                std::sort( indicesVec.begin(), indicesVec.end() );
+                indicesVec.erase(std::unique( indicesVec.begin(), indicesVec.end() ), indicesVec.end() );
             }
         }
 
@@ -524,6 +534,26 @@ namespace vkvw
         VkPhysicalDeviceProperties props;
         vkGetPhysicalDeviceProperties(pDevice, &props);
         return props;
+    }
+
+    VkSurfaceCapabilitiesKHR Context::GetPhysicalDeviceSurfaceCaps(VkPhysicalDevice pDevice) const
+    {
+        VkSurfaceCapabilitiesKHR props;
+        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pDevice,surface, &props);
+        return props;
+    }
+
+    std::unordered_set<VkPresentModeKHR> Context::GetPhysicalDevicePresentModes(VkPhysicalDevice pDevice) const
+    {
+        uint32_t presentModeCount = 0;
+        vkGetPhysicalDeviceSurfacePresentModesKHR(pDevice, surface, &presentModeCount, nullptr);
+
+        std::vector<VkPresentModeKHR> modes(presentModeCount);
+        if (presentModeCount > 0) {
+            vkGetPhysicalDeviceSurfacePresentModesKHR(pDevice, surface, &presentModeCount, modes.data());
+        }
+
+        return {modes.begin(), modes.end()};
     }
 
     void Context::SetObjectName(uint64_t objectHandle, VkObjectType objectType, std::string_view name) const

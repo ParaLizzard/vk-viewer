@@ -11,6 +11,7 @@
 #include <vulkan/vulkan.h>
 #include <initializer_list>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 #include "../core/Window.h"
 #include <vma/vk_mem_alloc.h>
@@ -36,6 +37,8 @@ namespace vkvw
         bool rayQuery = false;
         bool descriptorBuffer = false;
         uint32_t subgroupSize = 32;
+        VkSurfaceCapabilitiesKHR surface{};
+        std::unordered_set<VkPresentModeKHR> presentModes{};
     };
 
     /**
@@ -181,6 +184,7 @@ namespace vkvw
         VkQueue& GetGraphicsQueue() {return graphicsQueue;}
         VkQueue& GetPresentQueue() {return presentQueue;}
         VkSurfaceKHR& GetSurface() { return surface; }
+        QueueFamilyIndices GetIndices() const {return indices;}
         const DeviceCapabilities& GetCapabilities() const { return capabilities; }
         uint32_t GetMinimalApiVersion() const { return VK_API_VERSION_1_3; }
 
@@ -195,6 +199,8 @@ namespace vkvw
         void LoadExtensionFunctions();
 
         VkPhysicalDeviceProperties GetPhysicalDeviceProps(VkPhysicalDevice physicalDevice) const;
+        VkSurfaceCapabilitiesKHR GetPhysicalDeviceSurfaceCaps(VkPhysicalDevice pDevice) const;
+        std::unordered_set<VkPresentModeKHR> GetPhysicalDevicePresentModes(VkPhysicalDevice pDevice) const;
 
         template <typename FnPtr>
         void LoadInstanceProc(VkInstance instance, FnPtr& outFn, const char* name)
