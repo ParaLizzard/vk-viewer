@@ -39,6 +39,7 @@ namespace vkvw
         uint32_t subgroupSize = 32;
         VkSurfaceCapabilitiesKHR surface{};
         std::unordered_set<VkPresentModeKHR> presentModes{};
+        std::vector<VkSurfaceFormatKHR> surfaceFormats{};
     };
 
     /**
@@ -175,6 +176,8 @@ namespace vkvw
                           size_t tagSize,
                           const void *tagData) const;
 
+        void UpdateSurfaceCaps();
+
         // Getters
         VkDevice& Device() { return device; }
         VkInstance& Instance() { return instance; }
@@ -201,6 +204,7 @@ namespace vkvw
         VkPhysicalDeviceProperties GetPhysicalDeviceProps(VkPhysicalDevice physicalDevice) const;
         VkSurfaceCapabilitiesKHR GetPhysicalDeviceSurfaceCaps(VkPhysicalDevice pDevice) const;
         std::unordered_set<VkPresentModeKHR> GetPhysicalDevicePresentModes(VkPhysicalDevice pDevice) const;
+        std::vector<VkSurfaceFormatKHR> GetPhysicalDeviceSurfaceFormats(VkPhysicalDevice pDevice) const;
 
         template <typename FnPtr>
         void LoadInstanceProc(VkInstance instance, FnPtr& outFn, const char* name)

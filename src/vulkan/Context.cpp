@@ -344,6 +344,14 @@ namespace vkvw
             auto presentModes = GetPhysicalDevicePresentModes(pDevice);
             tempCaps.presentModes = presentModes;
 
+            auto surfaceFormats = GetPhysicalDeviceSurfaceFormats(pDevice);
+            tempCaps.surfaceFormats = surfaceFormats;
+
+            if (tempCaps.presentModes.empty() || tempCaps.surfaceFormats.empty())
+            {
+                continue;
+            }
+
             VkPhysicalDeviceMemoryProperties deviceMemoryProps{};
             vkGetPhysicalDeviceMemoryProperties(pDevice, &deviceMemoryProps);
             for (uint32_t i = 0; i < deviceMemoryProps.memoryHeapCount; ++i)
@@ -362,10 +370,6 @@ namespace vkvw
                 physicalDeviceFeats = supportedFeats2.features;
                 capabilities = tempCaps;
                 enabledDeviceExtensions = std::move(tempEnabledExts);
-                indicesVec.push_back(indices.graphicsFamily.value());
-                indicesVec.push_back(indices.presentFamily.value());
-                std::sort( indicesVec.begin(), indicesVec.end() );
-                indicesVec.erase(std::unique( indicesVec.begin(), indicesVec.end() ), indicesVec.end() );
             }
         }
 
@@ -556,6 +560,19 @@ namespace vkvw
         return {modes.begin(), modes.end()};
     }
 
+    std::vector<VkSurfaceFormatKHR> Context::GetPhysicalDeviceSurfaceFormats(VkPhysicalDevice pDevice) const
+    {
+        uint32_t formatCount = 0;
+        vkGetPhysicalDeviceSurfaceFormatsKHR(pDevice, surface, &formatCount, nullptr);
+
+        std::vector<VkSurfaceFormatKHR> formats(formatCount);
+        if (formatCount > 0) {
+            vkGetPhysicalDeviceSurfaceFormatsKHR(pDevice, surface, &formatCount, formats.data());
+        }
+
+        return formats;
+    }
+
     void Context::SetObjectName(uint64_t objectHandle, VkObjectType objectType, std::string_view name) const
     {
         if (extFn.pfnSetObjectName && device != VK_NULL_HANDLE && objectHandle != 0) {
@@ -586,6 +603,11 @@ namespace vkvw
             };
             extFn.pfnSetObjectTag(device, &info);
         }
+    }
+
+    void Context::UpdateSurfaceCaps()
+    {
+        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, surface, &capabilities.surface);
     }
 
     void Context::LoadExtensionFunctions() {
