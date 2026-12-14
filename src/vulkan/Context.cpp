@@ -338,6 +338,7 @@ namespace vkvw
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
             tempCaps.maxPushConstantSize = deviceProps.limits.maxPushConstantsSize;
+            tempCaps.maxSamplerAnisotropy = deviceProps.limits.maxSamplerAnisotropy;
 
             VkSurfaceCapabilitiesKHR surfaceCaps = GetPhysicalDeviceSurfaceCaps(pDevice);
             tempCaps.surface = surfaceCaps;

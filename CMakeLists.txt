@@ -59,6 +59,8 @@ add_library(vkvw STATIC
         include/vkvw/core/Hash.h
         include/vkvw/shader/ShaderCompiler.h
         src/shader/ShaderCompiler.cpp
+        src/vulkan/VulkanSampler.cpp
+        include/vkvw/vulkan/VulkanSampler.h
 )
 add_library(vkvw::vkvw ALIAS vkvw)
 

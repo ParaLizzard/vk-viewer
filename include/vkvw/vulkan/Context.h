@@ -38,6 +38,7 @@ namespace vkvw
         bool descriptorBuffer = false;
         uint32_t subgroupSize = 32;
         uint32_t maxPushConstantSize = 128;
+        float maxSamplerAnisotropy = 1.f;
         VkSurfaceCapabilitiesKHR surface{};
         std::unordered_set<VkPresentModeKHR> presentModes{};
         std::vector<VkSurfaceFormatKHR> surfaceFormats{};
