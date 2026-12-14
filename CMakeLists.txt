@@ -52,6 +52,13 @@ add_library(vkvw STATIC
         include/vkvw/vulkan/LinearBufferArena.h
         include/vkvw/vulkan/VulkanSwapchain.h
         src/vulkan/VulkanSwapchain.cpp
+        include/vkvw/vulkan/VulkanPipeline.h
+        src/vulkan/VulkanPipeline.cpp
+        include/vkvw/vulkan/VulkanPipelineCache.h
+        src/vulkan/VulkanPipelineCache.cpp
+        include/vkvw/core/Hash.h
+        include/vkvw/shader/ShaderCompiler.h
+        src/shader/ShaderCompiler.cpp
 )
 add_library(vkvw::vkvw ALIAS vkvw)
 
