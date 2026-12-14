@@ -337,6 +337,7 @@ namespace vkvw
             VkPhysicalDeviceProperties2 props2{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &subgroupProps };
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
+            tempCaps.maxPushConstantSize = deviceProps.limits.maxPushConstantsSize;
 
             VkSurfaceCapabilitiesKHR surfaceCaps = GetPhysicalDeviceSurfaceCaps(pDevice);
             tempCaps.surface = surfaceCaps;

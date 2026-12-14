@@ -37,6 +37,7 @@ namespace vkvw
         bool rayQuery = false;
         bool descriptorBuffer = false;
         uint32_t subgroupSize = 32;
+        uint32_t maxPushConstantSize = 128;
         VkSurfaceCapabilitiesKHR surface{};
         std::unordered_set<VkPresentModeKHR> presentModes{};
         std::vector<VkSurfaceFormatKHR> surfaceFormats{};
