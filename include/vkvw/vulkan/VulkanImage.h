@@ -115,7 +115,9 @@ namespace vkvw
             VkResolveModeFlagBits resolveMode = VK_RESOLVE_MODE_AVERAGE_BIT,
             VkClearValue clearValue = {}) const;
 
-        // Getters
+
+        // Getters and setters
+        void SetBindlessIndex(uint32_t index) { bindlessIndex = index; }
         VkImage GetHandle() const { return image; }
         VkImageView GetView() const { return view; }
         VkImageView GetMipView(uint32_t mipLevel)

@@ -39,6 +39,10 @@ namespace vkvw
         uint32_t subgroupSize = 32;
         uint32_t maxPushConstantSize = 128;
         float maxSamplerAnisotropy = 1.f;
+        uint32_t maxBoundDescriptorSets = 64;
+        uint32_t maxDescriptorSetSampledImages = 512;
+        uint32_t maxDescriptorSetStorageImages = 512;
+        uint32_t maxDescriptorSetAccelerationStructures = 512;
         VkSurfaceCapabilitiesKHR surface{};
         std::unordered_set<VkPresentModeKHR> presentModes{};
         std::vector<VkSurfaceFormatKHR> surfaceFormats{};
@@ -239,6 +243,8 @@ namespace vkvw
         // Required physical device features
         FeatureList<VkPhysicalDeviceFeatures> vulkanFeatures{
             &VkPhysicalDeviceFeatures::samplerAnisotropy,
+            &VkPhysicalDeviceFeatures::shaderStorageImageReadWithoutFormat,
+            &VkPhysicalDeviceFeatures::shaderStorageImageWriteWithoutFormat,
         };
 
         FeatureList<VkPhysicalDeviceVulkan11Features> vulkanFeatures11{};
@@ -246,6 +252,12 @@ namespace vkvw
         FeatureList<VkPhysicalDeviceVulkan12Features> vulkanFeatures12{
             &VkPhysicalDeviceVulkan12Features::bufferDeviceAddress,
             &VkPhysicalDeviceVulkan12Features::descriptorBindingPartiallyBound,
+            &VkPhysicalDeviceVulkan12Features::descriptorBindingSampledImageUpdateAfterBind,
+            &VkPhysicalDeviceVulkan12Features::descriptorBindingStorageImageUpdateAfterBind,
+            &VkPhysicalDeviceVulkan12Features::shaderSampledImageArrayNonUniformIndexing,
+            &VkPhysicalDeviceVulkan12Features::shaderStorageImageArrayNonUniformIndexing,
+            &VkPhysicalDeviceVulkan12Features::runtimeDescriptorArray,
+            &VkPhysicalDeviceVulkan12Features::descriptorBindingUpdateUnusedWhilePending ,
         };
 
         FeatureList<VkPhysicalDeviceVulkan13Features> vulkanFeatures13{

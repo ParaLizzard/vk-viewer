@@ -333,12 +333,18 @@ namespace vkvw
                 deviceScore += 150;
             }
 
-            VkPhysicalDeviceSubgroupProperties subgroupProps{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES };
+            VkPhysicalDeviceAccelerationStructurePropertiesKHR accelerationStructureProperties{};
+            accelerationStructureProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR;
+            VkPhysicalDeviceSubgroupProperties subgroupProps{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES, .pNext = &accelerationStructureProperties };
             VkPhysicalDeviceProperties2 props2{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &subgroupProps };
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
             tempCaps.maxPushConstantSize = deviceProps.limits.maxPushConstantsSize;
             tempCaps.maxSamplerAnisotropy = deviceProps.limits.maxSamplerAnisotropy;
+            tempCaps.maxBoundDescriptorSets = deviceProps.limits.maxBoundDescriptorSets;
+            tempCaps.maxDescriptorSetSampledImages = deviceProps.limits.maxDescriptorSetSampledImages;
+            tempCaps.maxDescriptorSetStorageImages = deviceProps.limits.maxDescriptorSetStorageImages;
+            tempCaps.maxDescriptorSetAccelerationStructures = accelerationStructureProperties.maxDescriptorSetAccelerationStructures;
 
             VkSurfaceCapabilitiesKHR surfaceCaps = GetPhysicalDeviceSurfaceCaps(pDevice);
             tempCaps.surface = surfaceCaps;
