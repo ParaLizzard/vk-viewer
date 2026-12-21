@@ -91,10 +91,6 @@ namespace vkvw
 
     void SwapChain::RecreateRenderSemaphores()
     {
-        if (renderFinishedSemaphore.size() == images.size()) {
-            return;
-        }
-
         for (auto sem : renderFinishedSemaphore) {
             if (sem != VK_NULL_HANDLE) {
                 vkDestroySemaphore(context.Device(), sem, nullptr);
@@ -226,8 +222,10 @@ namespace vkvw
 
     bool SwapChain::AcquireNextImage()
     {
-        if (swapchain == VK_NULL_HANDLE && !Recreate()) {
-            return false;
+        if (swapchain == VK_NULL_HANDLE || extent.width == 0 || extent.height == 0) {
+            if (!Recreate()) {
+                return false;
+            }
         }
 
         vkWaitForFences(context.Device(), 1, &fences[frameIndex], VK_TRUE, UINT64_MAX);
