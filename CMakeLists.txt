@@ -35,41 +35,23 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glfw)
 
-add_library(vkvw STATIC
-        src/vulkan/Context.cpp
-        include/vkvw/vulkan/Context.h
-        include/vkvw/core/Window.h
-        src/core/Window.cpp
-        include/vkvw/vulkan/VulkanImage.h
-        include/vkvw/vulkan/VulkanUtils.h
-        include/vkvw/vulkan/VulkanBuffer.h
-        src/vulkan/VulkanImage.cpp
-        src/vulkan/VulkanBuffer.cpp
-        include/vkvw/core/Assert.h
-        include/vkvw/core/Log.h
-        src/core/Log.cpp
-        src/vulkan/VulkanUtils.cpp
-        include/vkvw/vulkan/LinearBufferArena.h
-        include/vkvw/vulkan/VulkanSwapchain.h
-        src/vulkan/VulkanSwapchain.cpp
-        include/vkvw/vulkan/VulkanPipeline.h
-        src/vulkan/VulkanPipeline.cpp
-        include/vkvw/vulkan/VulkanPipelineCache.h
-        src/vulkan/VulkanPipelineCache.cpp
-        include/vkvw/core/Hash.h
-        include/vkvw/shader/ShaderCompiler.h
-        src/shader/ShaderCompiler.cpp
-        src/vulkan/VulkanSampler.cpp
-        include/vkvw/vulkan/VulkanSampler.h
-        include/vkvw/vulkan/VulkanBindlessManager.h
-        src/vulkan/VulkanBindlessManager.cpp
+file(GLOB_RECURSE VKVW_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
+list(FILTER VKVW_SOURCES EXCLUDE REGEX "/src/main\\.cpp$")
+
+file(GLOB_RECURSE VKVW_HEADERS CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/vkvw/*.h"
+)
+
+add_library(vkvw STATIC ${VKVW_SOURCES})
 add_library(vkvw::vkvw ALIAS vkvw)
 
-target_include_directories(vkvw
+target_sources(vkvw
         PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>
+        FILE_SET HEADERS
+        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        FILES ${VKVW_HEADERS}
 )
 
 target_link_libraries(vkvw
@@ -87,5 +69,13 @@ target_link_libraries(vk_viewer
         PRIVATE
         vkvw::vkvw
 )
+
+if(MINGW)
+    target_link_options(vk_viewer PRIVATE
+            -static-libgcc
+            -static-libstdc++
+    )
+    set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic")
+endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ShaderCompilation.cmake")
