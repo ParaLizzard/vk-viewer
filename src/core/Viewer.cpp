@@ -4,7 +4,6 @@
 // Viewer.cpp
 
 #include "vkvw/core/Viewer.h"
-#include <chrono>
 
 namespace vkvw
 {
@@ -64,25 +63,30 @@ namespace vkvw
             double dt = std::chrono::duration<double>(currentTime - lastFrameTime).count();
             lastFrameTime = currentTime;
 
-            if (window.GetWidth() == 0 || window.GetHeight() == 0) window.WaitEvents();
+            if (window.GetWidth() == 0 || window.GetHeight() == 0) {
+                window.WaitEvents();
+                continue;
+            }
 
-            RenderFrame();
-            SyncViewerContext(swapchain->GetFrameIndex(), dt);
+            RenderFrame(dt);
+            
             input.EndFrame();
         }
     }
 
-    void Viewer::RenderFrame()
+    void Viewer::RenderFrame(double dt)
     {
         ICommandEncoder* cmd = frameRing->BeginFrame(*swapchain);
         if (cmd == nullptr) return;
+
+        SyncViewerContext(swapchain->GetFrameIndex(), dt);
 
         for (auto& pass : renderPasses)
         {
             pass->Execute(*cmd ,viewerContext);
         }
 
-        if (frameRing->EndFrame(*swapchain))
+        if (!frameRing->EndFrame(*swapchain))
         {
             HandleResize();
         }
@@ -90,10 +94,10 @@ namespace vkvw
 
     void Viewer::HandleResize()
     {
-        if (viewerContext.viewportExtent.height == 0 || viewerContext.viewportExtent.width == 0) return;
-
         viewerContext.viewportExtent = swapchain->GetExtent();
         viewerContext.swapchainFormat = swapchain->GetFormat();
+
+        if (viewerContext.viewportExtent.height == 0 || viewerContext.viewportExtent.width == 0) return;
 
         for (auto& pass : renderPasses)
         {

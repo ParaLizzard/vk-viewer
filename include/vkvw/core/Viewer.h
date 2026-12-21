@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <string>
+#include <chrono>
 #include <vector>
 #include <vulkan/vulkan.h>
 
@@ -23,6 +24,7 @@
 #include "vkvw/vulkan/VulkanPipelineCache.h"
 #include "vkvw/vulkan/VulkanSampler.h"
 #include "vkvw/vulkan/VulkanSwapchain.h"
+
 
 namespace vkvw
 {
@@ -58,7 +60,7 @@ namespace vkvw
         ENGINE_NODISCARD Window& GetWindow() noexcept { return window; }
 
     private:
-        void RenderFrame();
+        void RenderFrame(double dt);
         void HandleResize();
         void SyncViewerContext(uint32_t frameIndex, double deltaTime);
 

@@ -103,17 +103,17 @@ namespace vkvw
 
     bool FrameRing::EndFrame(SwapChain& swapchain)
     {
+        encoder->ImageBarrier(
+           swapchain.GetCurrentImage().GetHandle(),
+           VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+           VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+           VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+           VK_PIPELINE_STAGE_2_NONE, 0,
+           VK_IMAGE_ASPECT_COLOR_BIT);
+
         auto& slot = slots[currentFrame];
         ENGINE_VERIFY(vkEndCommandBuffer(slot.commandBuffer) == VK_SUCCESS,
                       "Failed to end frame command buffer");
-
-        encoder->ImageBarrier(
-            swapchain.GetCurrentImage().GetHandle(),
-            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-            VK_PIPELINE_STAGE_2_NONE, 0,
-            VK_IMAGE_ASPECT_COLOR_BIT);
 
         VkSemaphoreSubmitInfo waitSemaphoreInfo{};
         waitSemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
