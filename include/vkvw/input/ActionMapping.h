@@ -13,9 +13,11 @@
 
 #include "../core/Hash.h"
 
-namespace vkvw {
+namespace vkvw
+{
 
-    enum class TriggerType : uint8_t {
+    enum class TriggerType : uint8_t
+    {
         Pressed,
         JustPressed,
         JustReleased,
@@ -23,7 +25,8 @@ namespace vkvw {
         DoubleTap
     };
 
-    struct ActionBinding {
+    struct ActionBinding
+    {
         std::vector<KeyCode> keys;
         std::vector<MouseButton> mouseButtons;
         std::vector<GamepadButton> gamepadButtons;
@@ -35,12 +38,14 @@ namespace vkvw {
         float doubleTapThreshold = 0.25f;
     };
 
-    struct AxisKeyScale {
+    struct AxisKeyScale
+    {
         KeyCode key = KeyCode::Unknown;
         float scale = 1.0f;
     };
 
-    struct AxisBinding {
+    struct AxisBinding
+    {
         std::vector<AxisKeyScale> keyScales;
         KeyCode positiveKey = KeyCode::Unknown;
         KeyCode negativeKey = KeyCode::Unknown;
@@ -53,14 +58,14 @@ namespace vkvw {
         bool invert = false;
     };
 
-    struct InputContext {
+    struct InputContext
+    {
         std::string name;
         int32_t priority = 0;
         bool blockLowerContexts = false;
         TransparentStringMap<ActionBinding> actionBindings;
         TransparentStringMap<AxisBinding> axisBindings;
     };
-
 
 
 } // namespace Engine

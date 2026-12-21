@@ -10,7 +10,9 @@
 
 namespace vkvw
 {
-    SwapChain::SwapChain(Context& context, Window& window):context(context),window(window)
+    SwapChain::SwapChain(Context& context, Window& window)
+        : context(context),
+          window(window)
     {
         VkSemaphoreCreateInfo semInfo{};
         semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -22,10 +24,10 @@ namespace vkvw
         imageAvailableSemaphore.resize(FRAMES_IN_FLIGHT);
         fences.resize(FRAMES_IN_FLIGHT);
 
-        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i)
-        {
-            ENGINE_VERIFY(vkCreateSemaphore(context.Device(), &semInfo, nullptr, &imageAvailableSemaphore[i]) == VK_SUCCESS,
-                          "Failed to create image available semaphore");
+        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+            ENGINE_VERIFY(
+                vkCreateSemaphore(context.Device(), &semInfo, nullptr, &imageAvailableSemaphore[i]) == VK_SUCCESS,
+                "Failed to create image available semaphore");
             ENGINE_VERIFY(vkCreateFence(context.Device(), &fenceInfo, nullptr, &fences[i]) == VK_SUCCESS,
                           "Failed to create frame fence");
         }
@@ -102,8 +104,9 @@ namespace vkvw
         VkSemaphoreCreateInfo semInfo{};
         semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         for (size_t i = 0; i < renderFinishedSemaphore.size(); ++i) {
-            ENGINE_VERIFY(vkCreateSemaphore(context.Device(), &semInfo, nullptr, &renderFinishedSemaphore[i]) == VK_SUCCESS,
-                          "Failed to create render finished semaphore");
+            ENGINE_VERIFY(
+                vkCreateSemaphore(context.Device(), &semInfo, nullptr, &renderFinishedSemaphore[i]) == VK_SUCCESS,
+                "Failed to create render finished semaphore");
         }
     }
 
@@ -161,7 +164,7 @@ namespace vkvw
 
         uint32_t graphicsFamily = context.GetIndices().graphicsFamily.value();
         uint32_t presentFamily = context.GetIndices().presentFamily.value();
-        uint32_t queueFamilyIndices[] = {graphicsFamily, presentFamily};
+        uint32_t queueFamilyIndices[] = { graphicsFamily, presentFamily };
         if (graphicsFamily == presentFamily) {
             info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
         } else {

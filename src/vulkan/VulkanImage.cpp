@@ -29,7 +29,6 @@ namespace vkvw
         flags = desc.flags;
 
 
-
         VkImageCreateInfo imageInfo{};
         imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
         imageInfo.extent = extent;
@@ -39,7 +38,7 @@ namespace vkvw
         imageInfo.flags = flags;
 
         const bool usePreinitialized = (desc.layout == VK_IMAGE_LAYOUT_PREINITIALIZED &&
-                                desc.tiling == VK_IMAGE_TILING_LINEAR);
+            desc.tiling == VK_IMAGE_TILING_LINEAR);
         layout = usePreinitialized ? VK_IMAGE_LAYOUT_PREINITIALIZED : VK_IMAGE_LAYOUT_UNDEFINED;
 
         imageInfo.initialLayout = layout;
@@ -49,7 +48,8 @@ namespace vkvw
         imageInfo.usage = usage;
         imageInfo.pNext = nullptr;
 
-        if (viewType == VK_IMAGE_VIEW_TYPE_CUBE || viewType == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY) {
+        if (viewType == VK_IMAGE_VIEW_TYPE_CUBE || viewType == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY)
+        {
             imageInfo.flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
         }
 
@@ -83,17 +83,17 @@ namespace vkvw
     }
 
     Image::Image(Context& context, VkImage swapchainImage, VkFormat vulkanFormat, VkExtent2D vulkanExtent)
-    : context(context),
-      image(swapchainImage),
-      extent{vulkanExtent.width, vulkanExtent.height, 1},
-      viewType(VK_IMAGE_VIEW_TYPE_2D),
-      imageType(VK_IMAGE_TYPE_2D),
-      format(vulkanFormat),
-      usage(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT),
-      aspectFlags(VK_IMAGE_ASPECT_COLOR_BIT),
-      mipLevels(1),
-      arrayLayers(1),
-      ownsImage(false)
+        : context(context),
+          image(swapchainImage),
+          extent{vulkanExtent.width, vulkanExtent.height, 1},
+          viewType(VK_IMAGE_VIEW_TYPE_2D),
+          imageType(VK_IMAGE_TYPE_2D),
+          format(vulkanFormat),
+          usage(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT),
+          aspectFlags(VK_IMAGE_ASPECT_COLOR_BIT),
+          mipLevels(1),
+          arrayLayers(1),
+          ownsImage(false)
     {
         VkImageViewCreateInfo viewInfo{};
         viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -113,27 +113,27 @@ namespace vkvw
     }
 
     Image::Image(Image&& other) noexcept
-    : context(other.context),
-      image(other.image),
-      allocation(other.allocation),
-      view(other.view),
-      subresourceViews(std::move(other.subresourceViews)),
-      extent(other.extent),
-      viewType(other.viewType),
-      imageType(other.imageType),
-      format(other.format),
-      samples(other.samples),
-      tiling(other.tiling),
-      usage(other.usage),
-      aspectFlags(other.aspectFlags),
-      mipLevels(other.mipLevels),
-      arrayLayers(other.arrayLayers),
-      bindlessIndex(other.bindlessIndex),
-      ownsImage(other.ownsImage),
-      memoryUsage(other.memoryUsage),
-      layout(other.layout),
-      stage(other.stage),
-      access(other.access)
+        : context(other.context),
+          image(other.image),
+          allocation(other.allocation),
+          view(other.view),
+          subresourceViews(std::move(other.subresourceViews)),
+          extent(other.extent),
+          viewType(other.viewType),
+          imageType(other.imageType),
+          format(other.format),
+          samples(other.samples),
+          tiling(other.tiling),
+          usage(other.usage),
+          aspectFlags(other.aspectFlags),
+          mipLevels(other.mipLevels),
+          arrayLayers(other.arrayLayers),
+          bindlessIndex(other.bindlessIndex),
+          ownsImage(other.ownsImage),
+          memoryUsage(other.memoryUsage),
+          layout(other.layout),
+          stage(other.stage),
+          access(other.access)
     {
         other.image = VK_NULL_HANDLE;
         other.allocation = VK_NULL_HANDLE;
@@ -204,7 +204,10 @@ namespace vkvw
             view = VK_NULL_HANDLE;
         }
 
-        if (ownsImage && image != VK_NULL_HANDLE)
+        if (ownsImage&& image
+        !=
+        VK_NULL_HANDLE
+        )
         {
             if (allocation != VK_NULL_HANDLE)
             {
@@ -219,15 +222,16 @@ namespace vkvw
     VkExtent3D Image::MipExtent(VkExtent3D base, uint32_t mipLevel) noexcept
     {
         return VkExtent3D{
-            .width  = std::max(1u, base.width >> mipLevel),
+            .width = std::max(1u, base.width >> mipLevel),
             .height = std::max(1u, base.height >> mipLevel),
-            .depth  = std::max(1u, base.depth >> mipLevel),
+            .depth = std::max(1u, base.depth >> mipLevel),
         };
     }
 
     VkDeviceSize Image::BytesPerPixel(VkFormat format) noexcept
     {
-        switch (format) {
+        switch (format)
+        {
         case VK_FORMAT_R8_UNORM:
         case VK_FORMAT_R8_SNORM:
         case VK_FORMAT_R8_UINT:
@@ -273,18 +277,19 @@ namespace vkvw
 
         VkExtent3D subExtent = MipExtent(extent, mipLevel);
         VkImageSubresourceRange subRange{
-            .aspectMask     = aspectFlags,
-            .baseMipLevel   = mipLevel,
-            .levelCount     = 1,
+            .aspectMask = aspectFlags,
+            .baseMipLevel = mipLevel,
+            .levelCount = 1,
             .baseArrayLayer = arrayLayer,
-            .layerCount     = 1,
+            .layerCount = 1,
         };
 
         VkImageLayout prevLayout = layout;
         VkPipelineStageFlags2 prevStage = (stage != 0) ? stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
         VkAccessFlags2 prevAccess = access;
 
-        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
+        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+        {
             Utils::TransitionLayout(cmd, image, prevLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                     prevStage, prevAccess,
                                     VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
@@ -292,191 +297,196 @@ namespace vkvw
         }
 
         VkBufferImageCopy region{
-            .bufferOffset      = 0,
-            .bufferRowLength   = 0,
+            .bufferOffset = 0,
+            .bufferRowLength = 0,
             .bufferImageHeight = 0,
-            .imageSubresource  = {
-                .aspectMask     = aspectFlags,
-                .mipLevel       = mipLevel,
+            .imageSubresource = {
+                .aspectMask = aspectFlags,
+                .mipLevel = mipLevel,
                 .baseArrayLayer = arrayLayer,
-                .layerCount     = 1,
+                .layerCount = 1,
             },
-            .imageOffset       = {0, 0, 0},
-            .imageExtent       = subExtent,
+            .imageOffset = {0, 0, 0},
+            .imageExtent = subExtent,
         };
 
         vkCmdCopyBufferToImage(cmd, staging.GetHandle(), image,
                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
         VkImageLayout nextLayout = (usage & VK_IMAGE_USAGE_SAMPLED_BIT)
-                                           ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-                                           : VK_IMAGE_LAYOUT_GENERAL;
+                                       ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                       : VK_IMAGE_LAYOUT_GENERAL;
         VkPipelineStageFlags2 nextStage = (nextLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                                                    ? VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
-                                                    : VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+                                              ? VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
+                                              : VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
         VkAccessFlags2 nextAccess = (nextLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                                                    ? VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
-                                                    : VK_ACCESS_2_MEMORY_READ_BIT;
+                                        ? VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
+                                        : VK_ACCESS_2_MEMORY_READ_BIT;
 
         Utils::TransitionLayout(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, nextLayout,
                                 VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
                                 nextStage, nextAccess,
                                 subRange);
 
-        if (mipLevels == 1 && arrayLayers == 1) {
+        if (mipLevels == 1 && arrayLayers == 1)
+        {
             layout = nextLayout;
-            stage  = nextStage;
+            stage = nextStage;
             access = nextAccess;
         }
     }
 
     void Image::GenerateMipmaps(VkCommandBuffer cmd)
-{
-    if (mipLevels <= 1) {
-        return;
-    }
-
-    ENGINE_VERIFY((usage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0 &&
-                  (usage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0,
-                  "GenerateMipmaps requires TRANSFER_SRC and TRANSFER_DST usage bits");
-
-    VkFormatProperties fmtProps{};
-    vkGetPhysicalDeviceFormatProperties(context.PhysicalDevice(), format, &fmtProps);
-    ENGINE_VERIFY((fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT) != 0 &&
-                  (fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT) != 0,
-                  "Image format does not support linear/blit mipmap generation");
-
-    VkFilter blitFilter =
-        (fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0
-            ? VK_FILTER_LINEAR
-            : VK_FILTER_NEAREST;
-
-    VkPipelineStageFlags2 prevStage = (stage != 0) ? stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
-
-    VkImageSubresourceRange mip0Range{
-        .aspectMask     = aspectFlags,
-        .baseMipLevel   = 0,
-        .levelCount     = 1,
-        .baseArrayLayer = 0,
-        .layerCount     = arrayLayers,
-    };
-    Utils::TransitionLayout(cmd, image, layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                            prevStage, access,
-                            VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
-                            mip0Range);
-
-    VkImageSubresourceRange upperMipsRange{
-        .aspectMask     = aspectFlags,
-        .baseMipLevel   = 1,
-        .levelCount     = mipLevels - 1,
-        .baseArrayLayer = 0,
-        .layerCount     = arrayLayers,
-    };
-    Utils::TransitionLayout(cmd, image, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            prevStage, access,
-                            VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                            upperMipsRange);
-
-    for (uint32_t mip = 1; mip < mipLevels; ++mip) {
-        if (mip > 1) {
-            VkImageSubresourceRange prevMipRange{
-                .aspectMask     = aspectFlags,
-                .baseMipLevel   = mip - 1,
-                .levelCount     = 1,
-                .baseArrayLayer = 0,
-                .layerCount     = arrayLayers,
-            };
-            Utils::TransitionLayout(cmd, image,
-                                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                    VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                                    VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
-                                    prevMipRange);
+    {
+        if (mipLevels <= 1)
+        {
+            return;
         }
 
-        VkExtent3D srcExt = MipExtent(extent, mip - 1);
-        VkExtent3D dstExt = MipExtent(extent, mip);
+        ENGINE_VERIFY((usage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0 &&
+                      (usage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0,
+                      "GenerateMipmaps requires TRANSFER_SRC and TRANSFER_DST usage bits");
 
-        VkImageBlit blitRegion{
-            .srcSubresource = {
-                .aspectMask     = aspectFlags,
-                .mipLevel       = mip - 1,
-                .baseArrayLayer = 0,
-                .layerCount     = arrayLayers,
-            },
-            .srcOffsets = {
-                VkOffset3D{0, 0, 0},
-                VkOffset3D{
-                    static_cast<int32_t>(srcExt.width),
-                    static_cast<int32_t>(srcExt.height),
-                    static_cast<int32_t>(srcExt.depth),
-                },
-            },
-            .dstSubresource = {
-                .aspectMask     = aspectFlags,
-                .mipLevel       = mip,
-                .baseArrayLayer = 0,
-                .layerCount     = arrayLayers,
-            },
-            .dstOffsets = {
-                VkOffset3D{0, 0, 0},
-                VkOffset3D{
-                    static_cast<int32_t>(dstExt.width),
-                    static_cast<int32_t>(dstExt.height),
-                    static_cast<int32_t>(dstExt.depth),
-                },
-            },
+        VkFormatProperties fmtProps{};
+        vkGetPhysicalDeviceFormatProperties(context.PhysicalDevice(), format, &fmtProps);
+        ENGINE_VERIFY((fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT) != 0 &&
+                      (fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT) != 0,
+                      "Image format does not support linear/blit mipmap generation");
+
+        VkFilter blitFilter =
+            (fmtProps.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0
+                ? VK_FILTER_LINEAR
+                : VK_FILTER_NEAREST;
+
+        VkPipelineStageFlags2 prevStage = (stage != 0) ? stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
+
+        VkImageSubresourceRange mip0Range{
+            .aspectMask = aspectFlags,
+            .baseMipLevel = 0,
+            .levelCount = 1,
+            .baseArrayLayer = 0,
+            .layerCount = arrayLayers,
         };
+        Utils::TransitionLayout(cmd, image, layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                prevStage, access,
+                                VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
+                                mip0Range);
 
-        vkCmdBlitImage(cmd,
-                       image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                       image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                       1, &blitRegion,
-                       blitFilter);
-    }
+        VkImageSubresourceRange upperMipsRange{
+            .aspectMask = aspectFlags,
+            .baseMipLevel = 1,
+            .levelCount = mipLevels - 1,
+            .baseArrayLayer = 0,
+            .layerCount = arrayLayers,
+        };
+        Utils::TransitionLayout(cmd, image, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                prevStage, access,
+                                VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                upperMipsRange);
 
-    VkImageLayout finalLayout = (usage & VK_IMAGE_USAGE_SAMPLED_BIT)
+        for (uint32_t mip = 1; mip < mipLevels; ++mip)
+        {
+            if (mip > 1)
+            {
+                VkImageSubresourceRange prevMipRange{
+                    .aspectMask = aspectFlags,
+                    .baseMipLevel = mip - 1,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = arrayLayers,
+                };
+                Utils::TransitionLayout(cmd, image,
+                                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                        VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                        VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
+                                        prevMipRange);
+            }
+
+            VkExtent3D srcExt = MipExtent(extent, mip - 1);
+            VkExtent3D dstExt = MipExtent(extent, mip);
+
+            VkImageBlit blitRegion{
+                .srcSubresource = {
+                    .aspectMask = aspectFlags,
+                    .mipLevel = mip - 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = arrayLayers,
+                },
+                .srcOffsets = {
+                    VkOffset3D{0, 0, 0},
+                    VkOffset3D{
+                        static_cast<int32_t>(srcExt.width),
+                        static_cast<int32_t>(srcExt.height),
+                        static_cast<int32_t>(srcExt.depth),
+                    },
+                },
+                .dstSubresource = {
+                    .aspectMask = aspectFlags,
+                    .mipLevel = mip,
+                    .baseArrayLayer = 0,
+                    .layerCount = arrayLayers,
+                },
+                .dstOffsets = {
+                    VkOffset3D{0, 0, 0},
+                    VkOffset3D{
+                        static_cast<int32_t>(dstExt.width),
+                        static_cast<int32_t>(dstExt.height),
+                        static_cast<int32_t>(dstExt.depth),
+                    },
+                },
+            };
+
+            vkCmdBlitImage(cmd,
+                           image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                           image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                           1, &blitRegion,
+                           blitFilter);
+        }
+
+        VkImageLayout finalLayout = (usage & VK_IMAGE_USAGE_SAMPLED_BIT)
                                         ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
                                         : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    VkPipelineStageFlags2 finalStage = (finalLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                                                 ? VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
-                                                 : VK_PIPELINE_STAGE_2_BLIT_BIT;
-    VkAccessFlags2 finalAccess = (finalLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                                                 ? VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
-                                                 : VK_ACCESS_2_TRANSFER_READ_BIT;
+        VkPipelineStageFlags2 finalStage = (finalLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                                               ? VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
+                                               : VK_PIPELINE_STAGE_2_BLIT_BIT;
+        VkAccessFlags2 finalAccess = (finalLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                                         ? VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
+                                         : VK_ACCESS_2_TRANSFER_READ_BIT;
 
-    if (finalLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL) {
-        VkImageSubresourceRange srcMipsRange{
-            .aspectMask     = aspectFlags,
-            .baseMipLevel   = 0,
-            .levelCount     = mipLevels - 1,
+        if (finalLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+        {
+            VkImageSubresourceRange srcMipsRange{
+                .aspectMask = aspectFlags,
+                .baseMipLevel = 0,
+                .levelCount = mipLevels - 1,
+                .baseArrayLayer = 0,
+                .layerCount = arrayLayers,
+            };
+            Utils::TransitionLayout(cmd, image,
+                                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, finalLayout,
+                                    VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
+                                    finalStage, finalAccess,
+                                    srcMipsRange);
+        }
+
+        VkImageSubresourceRange lastMipRange{
+            .aspectMask = aspectFlags,
+            .baseMipLevel = mipLevels - 1,
+            .levelCount = 1,
             .baseArrayLayer = 0,
-            .layerCount     = arrayLayers,
+            .layerCount = arrayLayers,
         };
         Utils::TransitionLayout(cmd, image,
-                                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, finalLayout,
-                                VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, finalLayout,
+                                VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
                                 finalStage, finalAccess,
-                                srcMipsRange);
+                                lastMipRange);
+
+        layout = finalLayout;
+        stage = finalStage;
+        access = finalAccess;
     }
-
-    VkImageSubresourceRange lastMipRange{
-        .aspectMask     = aspectFlags,
-        .baseMipLevel   = mipLevels - 1,
-        .levelCount     = 1,
-        .baseArrayLayer = 0,
-        .layerCount     = arrayLayers,
-    };
-    Utils::TransitionLayout(cmd, image,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, finalLayout,
-                            VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                            finalStage, finalAccess,
-                            lastMipRange);
-
-    layout = finalLayout;
-    stage  = finalStage;
-    access = finalAccess;
-}
 
     void Image::BlitTo(VkCommandBuffer cmd, Image& dst, VkFilter filter)
     {
@@ -486,30 +496,32 @@ namespace vkvw
                       "BlitTo requires VK_IMAGE_USAGE_TRANSFER_DST_BIT on destination image");
 
         VkImageSubresourceRange srcRange{
-            .aspectMask     = aspectFlags,
-            .baseMipLevel   = 0,
-            .levelCount     = 1,
+            .aspectMask = aspectFlags,
+            .baseMipLevel = 0,
+            .levelCount = 1,
             .baseArrayLayer = 0,
-            .layerCount     = std::min(arrayLayers, dst.arrayLayers),
+            .layerCount = std::min(arrayLayers, dst.arrayLayers),
         };
         VkImageSubresourceRange dstRange{
-            .aspectMask     = dst.aspectFlags,
-            .baseMipLevel   = 0,
-            .levelCount     = 1,
+            .aspectMask = dst.aspectFlags,
+            .baseMipLevel = 0,
+            .levelCount = 1,
             .baseArrayLayer = 0,
-            .layerCount     = std::min(arrayLayers, dst.arrayLayers),
+            .layerCount = std::min(arrayLayers, dst.arrayLayers),
         };
 
         VkImageLayout prevSrcLayout = layout;
         VkImageLayout prevDstLayout = dst.layout;
 
-        if (prevSrcLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL) {
+        if (prevSrcLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+        {
             Utils::TransitionLayout(cmd, image, prevSrcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                     (stage != 0) ? stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, access,
                                     VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
                                     srcRange);
         }
-        if (prevDstLayout != VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
+        if (prevDstLayout != VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+        {
             Utils::TransitionLayout(cmd, dst.image, prevDstLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                     (dst.stage != 0) ? dst.stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, dst.access,
                                     VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
@@ -549,21 +561,25 @@ namespace vkvw
                        1, &region,
                        filter);
 
-        if (prevSrcLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL && mipLevels == 1) {
+        if (prevSrcLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL && mipLevels == 1)
+        {
             Utils::TransitionLayout(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, prevSrcLayout,
                                     VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
                                     (stage != 0) ? stage : VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, access,
                                     srcRange);
             layout = prevSrcLayout;
-        } else if (mipLevels == 1) {
+        }
+        else if (mipLevels == 1)
+        {
             layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            stage  = VK_PIPELINE_STAGE_2_BLIT_BIT;
+            stage = VK_PIPELINE_STAGE_2_BLIT_BIT;
             access = VK_ACCESS_2_TRANSFER_READ_BIT;
         }
 
-        if (dst.mipLevels == 1) {
+        if (dst.mipLevels == 1)
+        {
             dst.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            dst.stage  = VK_PIPELINE_STAGE_2_BLIT_BIT;
+            dst.stage = VK_PIPELINE_STAGE_2_BLIT_BIT;
             dst.access = VK_ACCESS_2_TRANSFER_WRITE_BIT;
         }
     }
@@ -591,7 +607,8 @@ namespace vkvw
         fullRange.layerCount = arrayLayers;
 
         VkImageLayout prevLayout = layout;
-        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL) {
+        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+        {
             Utils::TransitionLayout(cmd, image, prevLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                     (stage != 0) ? stage : VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, access,
                                     VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
@@ -614,15 +631,18 @@ namespace vkvw
         vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                dstBuffer.GetHandle(), 1, &region);
 
-        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL && mipLevels == 1) {
+        if (prevLayout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL && mipLevels == 1)
+        {
             Utils::TransitionLayout(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, prevLayout,
                                     VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
                                     (stage != 0) ? stage : VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, access,
                                     fullRange);
             layout = prevLayout;
-        } else if (mipLevels == 1) {
+        }
+        else if (mipLevels == 1)
+        {
             layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            stage  = VK_PIPELINE_STAGE_2_COPY_BIT;
+            stage = VK_PIPELINE_STAGE_2_COPY_BIT;
             access = VK_ACCESS_2_TRANSFER_READ_BIT;
         }
     }
@@ -632,16 +652,18 @@ namespace vkvw
         ENGINE_ASSERT(baseMip + mipCount <= mipLevels, "Subresource mip range out of bounds");
         ENGINE_ASSERT(baseLayer + layerCount <= arrayLayers, "Subresource layer range out of bounds");
 
-        if (baseMip == 0 && mipCount == mipLevels && baseLayer == 0 && layerCount == arrayLayers) {
+        if (baseMip == 0 && mipCount == mipLevels && baseLayer == 0 && layerCount == arrayLayers)
+        {
             return view;
         }
 
-        uint64_t key = (static_cast<uint64_t>(baseMip)    << 48) |
-                         (static_cast<uint64_t>(mipCount)   << 32) |
-                         (static_cast<uint64_t>(baseLayer)  << 16) |
-                         (static_cast<uint64_t>(layerCount));
+        uint64_t key = (static_cast<uint64_t>(baseMip) << 48) |
+            (static_cast<uint64_t>(mipCount) << 32) |
+            (static_cast<uint64_t>(baseLayer) << 16) |
+            (static_cast<uint64_t>(layerCount));
 
-        if (auto it = subresourceViews.find(key); it != subresourceViews.end()) {
+        if (auto it = subresourceViews.find(key); it != subresourceViews.end())
+        {
             return it->second;
         }
 
@@ -697,7 +719,7 @@ namespace vkvw
     }
 
     VkRenderingAttachmentInfo Image::GetAttachmentInfo(VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp,
-        VkClearValue clearValue) const
+                                                       VkClearValue clearValue) const
     {
         VkRenderingAttachmentInfo info{};
         info.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -717,7 +739,9 @@ namespace vkvw
     }
 
     VkRenderingAttachmentInfo Image::GetResolveAttachmentInfo(const Image& resolveTarget, VkAttachmentLoadOp loadOp,
-        VkAttachmentStoreOp storeOp, VkResolveModeFlagBits resolveMode, VkClearValue clearValue) const
+                                                              VkAttachmentStoreOp storeOp,
+                                                              VkResolveModeFlagBits resolveMode,
+                                                              VkClearValue clearValue) const
     {
         VkRenderingAttachmentInfo info{};
         info.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;

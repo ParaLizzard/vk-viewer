@@ -7,7 +7,8 @@
 
 namespace vkvw
 {
-    Viewer::Viewer(const ViewerConfig& config): window(config.width, config.height)
+    Viewer::Viewer(const ViewerConfig& config)
+        : window(config.width, config.height)
     {
         bool res = context.Init(window, config.enableValidation);
         ENGINE_VERIFY(res == true, "Could not initialize context");
@@ -15,13 +16,13 @@ namespace vkvw
         input.Initialize(events);
 
         window.SetEventDispatcher(&events);
-        swapchain = std::make_unique<SwapChain>(context,window);
+        swapchain = std::make_unique<SwapChain>(context, window);
         sampler = std::make_unique<Sampler>(context);
         BindlessConfig resConfig{};
         resConfig.framesInFlight = SwapChain::FRAMES_IN_FLIGHT;
         bindless = std::make_unique<BindlessManager>(context, *sampler, resConfig);
         pipelineCache = std::make_unique<PipelineCache>(context, bindless->GetLayout());
-        frameRing = std::make_unique<FrameRing>(context,*bindless);
+        frameRing = std::make_unique<FrameRing>(context, *bindless);
         lastFrameTime = std::chrono::steady_clock::now();
 
         viewerContext.context = &context;
@@ -38,8 +39,7 @@ namespace vkvw
     Viewer::~Viewer()
     {
         vkDeviceWaitIdle(context.Device());
-        for (auto& renderPass : renderPasses)
-        {
+        for (auto& renderPass : renderPasses) {
             renderPass->OnDetach();
         }
         renderPasses.clear();
@@ -54,8 +54,7 @@ namespace vkvw
 
     void Viewer::Run()
     {
-        while (!window.ShouldClose())
-        {
+        while (!window.ShouldClose()) {
             window.PollEvents();
             events.DispatchQueuedEvents();
 
@@ -69,7 +68,7 @@ namespace vkvw
             }
 
             RenderFrame(dt);
-            
+
             input.EndFrame();
         }
     }
@@ -81,13 +80,11 @@ namespace vkvw
 
         SyncViewerContext(swapchain->GetFrameIndex(), dt);
 
-        for (auto& pass : renderPasses)
-        {
-            pass->Execute(*cmd ,viewerContext);
+        for (auto& pass : renderPasses) {
+            pass->Execute(*cmd, viewerContext);
         }
 
-        if (!frameRing->EndFrame(*swapchain))
-        {
+        if (!frameRing->EndFrame(*swapchain)) {
             HandleResize();
         }
     }
@@ -99,8 +96,7 @@ namespace vkvw
 
         if (viewerContext.viewportExtent.height == 0 || viewerContext.viewportExtent.width == 0) return;
 
-        for (auto& pass : renderPasses)
-        {
+        for (auto& pass : renderPasses) {
             pass->OnResize(viewerContext, viewerContext.viewportExtent);
         }
     }

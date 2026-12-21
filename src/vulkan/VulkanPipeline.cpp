@@ -10,26 +10,27 @@
 namespace vkvw
 {
     Pipeline::Pipeline(Context& context, VkPipeline pipeline, VkPipelineLayout layout, VkPipelineBindPoint bindPoint)
-    : context(context),
-    pipeline(pipeline),
-    layout(layout),
-    bindPoint(bindPoint)
+        : context(context),
+          pipeline(pipeline),
+          layout(layout),
+          bindPoint(bindPoint)
     {
     }
 
     Pipeline::~Pipeline()
     {
-        if (pipeline != VK_NULL_HANDLE) {
+        if (pipeline != VK_NULL_HANDLE)
+        {
             vkDestroyPipeline(context.Device(), pipeline, nullptr);
             pipeline = VK_NULL_HANDLE;
         }
     }
 
     Pipeline::Pipeline(Pipeline&& other) noexcept
-    : context(other.context),
-    pipeline(other.pipeline),
-    layout(other.layout),
-    bindPoint(other.bindPoint)
+        : context(other.context),
+          pipeline(other.pipeline),
+          layout(other.layout),
+          bindPoint(other.bindPoint)
     {
         other.pipeline = VK_NULL_HANDLE;
         other.layout = VK_NULL_HANDLE;
@@ -37,10 +38,12 @@ namespace vkvw
 
     Pipeline& Pipeline::operator=(Pipeline&& other) noexcept
     {
-        if (this != &other) {
+        if (this != &other)
+        {
             ENGINE_ASSERT(&context == &other.context, "Cannot move-assign VulkanPipeline between different Context!");
 
-            if (pipeline != VK_NULL_HANDLE) {
+            if (pipeline != VK_NULL_HANDLE)
+            {
                 vkDestroyPipeline(context.Device(), pipeline, nullptr);
             }
 
@@ -56,10 +59,12 @@ namespace vkvw
 
     void Pipeline::ReplacePipeline(VkPipeline newPipeline)
     {
-        if (newPipeline == VK_NULL_HANDLE || newPipeline == pipeline) {
+        if (newPipeline == VK_NULL_HANDLE || newPipeline == pipeline)
+        {
             return;
         }
-        if (pipeline != VK_NULL_HANDLE) {
+        if (pipeline != VK_NULL_HANDLE)
+        {
             vkDestroyPipeline(context.Device(), pipeline, nullptr);
         }
         pipeline = newPipeline;

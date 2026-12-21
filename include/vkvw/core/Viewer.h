@@ -55,8 +55,8 @@ namespace vkvw
         void Run();
 
         ENGINE_NODISCARD ViewerContext& GetContext() noexcept { return viewerContext; }
-        ENGINE_NODISCARD Input& GetInput() noexcept { return input;}
-        ENGINE_NODISCARD EventDispatcher& GetEvents() noexcept { return events;}
+        ENGINE_NODISCARD Input& GetInput() noexcept { return input; }
+        ENGINE_NODISCARD EventDispatcher& GetEvents() noexcept { return events; }
         ENGINE_NODISCARD Window& GetWindow() noexcept { return window; }
 
     private:

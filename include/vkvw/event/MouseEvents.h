@@ -8,17 +8,25 @@
 #include "Event.h"
 #include "../input/InputCodes.h"
 
-namespace vkvw {
+namespace vkvw
+{
     /**
      *  @brief Mouse has been moved
      */
-    class MouseMovedEvent : public Event {
+    class MouseMovedEvent : public Event
+    {
     public:
-        MouseMovedEvent(float x, float y) : mouseX(x), mouseY(y) {}
+        MouseMovedEvent(float x, float y)
+            : mouseX(x),
+              mouseY(y)
+        {
+        }
+
         ENGINE_NODISCARD float GetX() const noexcept { return mouseX; }
         ENGINE_NODISCARD float GetY() const noexcept { return mouseY; }
 
         EVENT_CLASS_TYPE(MouseMoved)
+
     private:
         float mouseX, mouseY;
     };
@@ -26,9 +34,15 @@ namespace vkvw {
     /**
      *  @brief Mouse delta has been changed
      */
-    class MouseRawDeltaEvent : public Event {
+    class MouseRawDeltaEvent : public Event
+    {
     public:
-        MouseRawDeltaEvent(float dx, float dy) : deltaX(dx), deltaY(dy) {}
+        MouseRawDeltaEvent(float dx, float dy)
+            : deltaX(dx),
+              deltaY(dy)
+        {
+        }
+
         ENGINE_NODISCARD float GetDeltaX() const noexcept { return deltaX; }
         ENGINE_NODISCARD float GetDeltaY() const noexcept { return deltaY; }
 
@@ -41,13 +55,20 @@ namespace vkvw {
     /**
      *  @brief Mouse has been scrolled
      */
-    class MouseScrolledEvent : public Event {
+    class MouseScrolledEvent : public Event
+    {
     public:
-        MouseScrolledEvent(float xOffset, float yOffset) : xOffset(xOffset), yOffset(yOffset) {}
+        MouseScrolledEvent(float xOffset, float yOffset)
+            : xOffset(xOffset),
+              yOffset(yOffset)
+        {
+        }
+
         ENGINE_NODISCARD float GetOffsetX() const noexcept { return xOffset; }
         ENGINE_NODISCARD float GetOffsetY() const noexcept { return yOffset; }
 
         EVENT_CLASS_TYPE(MouseScrolled)
+
     private:
         float xOffset, yOffset;
     };
@@ -58,11 +79,15 @@ namespace vkvw {
     class MouseEnterEvent : public Event
     {
     public:
-        explicit MouseEnterEvent(bool entered) : entered(entered) {}
+        explicit MouseEnterEvent(bool entered)
+            : entered(entered)
+        {
+        }
 
         ENGINE_NODISCARD bool HasEntered() const noexcept { return entered; }
 
         EVENT_CLASS_TYPE(MouseEnter)
+
     private:
         bool entered;
     };
@@ -70,21 +95,30 @@ namespace vkvw {
     /**
      *  @brief Mouse button has been activated
      */
-    class MouseButtonEvent : public Event {
+    class MouseButtonEvent : public Event
+    {
     public:
         ENGINE_NODISCARD MouseButton GetMouseButton() const noexcept { return button; }
 
     protected:
-        explicit MouseButtonEvent(MouseButton btn) : button(btn) {}
+        explicit MouseButtonEvent(MouseButton btn)
+            : button(btn)
+        {
+        }
+
         MouseButton button;
     };
 
     /**
      *  @brief Mouse button has been pressed
      */
-    class MouseButtonPressedEvent : public MouseButtonEvent {
+    class MouseButtonPressedEvent : public MouseButtonEvent
+    {
     public:
-        explicit MouseButtonPressedEvent(MouseButton btn) : MouseButtonEvent(btn) {}
+        explicit MouseButtonPressedEvent(MouseButton btn)
+            : MouseButtonEvent(btn)
+        {
+        }
 
         EVENT_CLASS_TYPE(MouseButtonPressed)
     };
@@ -92,9 +126,13 @@ namespace vkvw {
     /**
      *  @brief Mouse button has been released
      */
-    class MouseButtonReleasedEvent : public MouseButtonEvent {
+    class MouseButtonReleasedEvent : public MouseButtonEvent
+    {
     public:
-        explicit MouseButtonReleasedEvent(MouseButton btn) : MouseButtonEvent(btn) {}
+        explicit MouseButtonReleasedEvent(MouseButton btn)
+            : MouseButtonEvent(btn)
+        {
+        }
 
         EVENT_CLASS_TYPE(MouseButtonReleased)
     };

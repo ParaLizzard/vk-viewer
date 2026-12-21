@@ -13,10 +13,12 @@
 
 #include "../core/CoreDefines.h"
 
-namespace vkvw {
+namespace vkvw
+{
     class Context;
 
-    enum class SamplerType : uint32_t {
+    enum class SamplerType : uint32_t
+    {
         PointClamp = 0,
         PointWrap,
         LinearClamp,
@@ -27,7 +29,8 @@ namespace vkvw {
         Count
     };
 
-    class Sampler {
+    class Sampler
+    {
     public:
         explicit Sampler(Context& context);
         ~Sampler();
@@ -37,7 +40,10 @@ namespace vkvw {
         Sampler& operator=(Sampler&& other) noexcept;
 
         ENGINE_NODISCARD VkSampler GetSampler(SamplerType type) const noexcept;
-        ENGINE_NODISCARD const std::array<VkSampler, static_cast<size_t>(SamplerType::Count)>& GetImmutableSamplers() const noexcept {
+
+        ENGINE_NODISCARD const std::array<VkSampler, static_cast<size_t>(SamplerType::Count)>&
+        GetImmutableSamplers() const noexcept
+        {
             return samplers;
         }
 

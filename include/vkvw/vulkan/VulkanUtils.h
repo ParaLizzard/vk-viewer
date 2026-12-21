@@ -12,11 +12,11 @@
 namespace vkvw::Utils
 {
     inline constexpr VkImageSubresourceRange AllSubresources{
-        .aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT,
-        .baseMipLevel   = 0,
-        .levelCount     = VK_REMAINING_MIP_LEVELS,
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+        .baseMipLevel = 0,
+        .levelCount = VK_REMAINING_MIP_LEVELS,
         .baseArrayLayer = 0,
-        .layerCount     = VK_REMAINING_ARRAY_LAYERS,
+        .layerCount = VK_REMAINING_ARRAY_LAYERS,
     };
 
     struct ImageBarrierInfo
@@ -48,10 +48,10 @@ namespace vkvw::Utils
 
     struct MemoryBarrierInfo
     {
-        VkPipelineStageFlags2 srcStage  = VK_PIPELINE_STAGE_2_NONE;
-        VkAccessFlags2        srcAccess = VK_ACCESS_2_NONE;
-        VkPipelineStageFlags2 dstStage  = VK_PIPELINE_STAGE_2_NONE;
-        VkAccessFlags2        dstAccess = VK_ACCESS_2_NONE;
+        VkPipelineStageFlags2 srcStage = VK_PIPELINE_STAGE_2_NONE;
+        VkAccessFlags2 srcAccess = VK_ACCESS_2_NONE;
+        VkPipelineStageFlags2 dstStage = VK_PIPELINE_STAGE_2_NONE;
+        VkAccessFlags2 dstAccess = VK_ACCESS_2_NONE;
     };
 
     /**
@@ -78,15 +78,15 @@ namespace vkvw::Utils
     /**
      * @brief Overload for single image barrier
      */
-    void InsertBarrier(VkCommandBuffer cmd, const ImageBarrierInfo &barrier);
+    void InsertBarrier(VkCommandBuffer cmd, const ImageBarrierInfo& barrier);
 
     /**
      * @brief Overload for single buffer barrier
      */
-    void InsertBarrier(VkCommandBuffer cmd, const BufferBarrierInfo &barrier);
+    void InsertBarrier(VkCommandBuffer cmd, const BufferBarrierInfo& barrier);
 
     /**
      * @brief Overload for single global memory barrier
      */
-    void InsertBarrier(VkCommandBuffer cmd, const MemoryBarrierInfo &barrier);
+    void InsertBarrier(VkCommandBuffer cmd, const MemoryBarrierInfo& barrier);
 }

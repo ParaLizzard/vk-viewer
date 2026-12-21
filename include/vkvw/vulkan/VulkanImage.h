@@ -120,16 +120,19 @@ namespace vkvw
         void SetBindlessIndex(uint32_t index) { bindlessIndex = index; }
         VkImage GetHandle() const { return image; }
         VkImageView GetView() const { return view; }
+
         VkImageView GetMipView(uint32_t mipLevel)
         {
             return GetSubresourceView(mipLevel, 1, 0, arrayLayers);
         }
-        VkImageViewType GetViewType() const {return viewType;}
-        uint32_t GetBindlessIndex() const {return bindlessIndex;}
+
+        VkImageViewType GetViewType() const { return viewType; }
+        uint32_t GetBindlessIndex() const { return bindlessIndex; }
         VkExtent3D GetExtent() const { return extent; }
         VkFormat GetFormat() const { return format; }
         VkImageLayout GetLayout() const { return layout; }
         uint32_t GetMipLevels() const { return mipLevels; }
+
     private:
         VkExtent3D MipExtent(VkExtent3D base, uint32_t mipLevel) noexcept;
         VkDeviceSize BytesPerPixel(VkFormat format) noexcept;

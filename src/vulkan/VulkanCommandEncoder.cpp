@@ -9,16 +9,17 @@
 
 namespace vkvw
 {
-    VulkanCommandEncoder::VulkanCommandEncoder(Context& context, BindlessManager& bindless):
-    context(context), bindless(bindless)
+    VulkanCommandEncoder::VulkanCommandEncoder(Context& context, BindlessManager& bindless)
+        : context(context),
+          bindless(bindless)
     {
 
     }
 
     void VulkanCommandEncoder::BeginRendering(
-    VkExtent2D extent,
-    std::span<const ColorAttachment> colorAttachments,
-    const DepthAttachment* depthAttachment)
+        VkExtent2D extent,
+        std::span<const ColorAttachment> colorAttachments,
+        const DepthAttachment* depthAttachment)
     {
         constexpr uint32_t MAX_COLOR_ATTACHMENTS = 8;
         ENGINE_ASSERT(colorAttachments.size() <= MAX_COLOR_ATTACHMENTS &&
@@ -28,8 +29,7 @@ namespace vkvw
                       std::min(MAX_COLOR_ATTACHMENTS, context.GetCapabilities().maxColorAttachments));
 
         std::array<VkRenderingAttachmentInfo, MAX_COLOR_ATTACHMENTS> colorRenderAttachments{};
-        for (size_t i = 0; i < colorAttachments.size(); ++i)
-        {
+        for (size_t i = 0; i < colorAttachments.size(); ++i) {
             const auto& color = colorAttachments[i];
             colorRenderAttachments[i].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
             colorRenderAttachments[i].imageView = color.view;
@@ -40,8 +40,7 @@ namespace vkvw
         }
 
         VkRenderingAttachmentInfo depthInfo{};
-        if (depthAttachment != nullptr)
-        {
+        if (depthAttachment != nullptr) {
             depthInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
             depthInfo.imageView = depthAttachment->view;
             depthInfo.imageLayout = depthAttachment->layout;
@@ -52,7 +51,7 @@ namespace vkvw
 
         VkRenderingInfo renderInfo{};
         renderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-        renderInfo.renderArea = VkRect2D{ {0, 0}, extent };
+        renderInfo.renderArea = VkRect2D{ { 0, 0 }, extent };
         renderInfo.layerCount = 1;
         renderInfo.viewMask = 0;
         renderInfo.colorAttachmentCount = static_cast<uint32_t>(colorAttachments.size());
@@ -97,9 +96,9 @@ namespace vkvw
     }
 
     void VulkanCommandEncoder::BindVertexBuffers(uint32_t firstBinding, std::span<const VkBuffer> buffers,
-        std::span<const VkDeviceSize> offsets)
+                                                 std::span<const VkDeviceSize> offsets)
     {
-       vkCmdBindVertexBuffers(cmd, firstBinding, buffers.size(), buffers.data(), offsets.data());
+        vkCmdBindVertexBuffers(cmd, firstBinding, buffers.size(), buffers.data(), offsets.data());
     }
 
     void VulkanCommandEncoder::BindIndexBuffer(VkBuffer buffer, VkDeviceSize offset, VkIndexType indexType)
@@ -108,36 +107,37 @@ namespace vkvw
     }
 
     void VulkanCommandEncoder::PushConstantsRaw(VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset,
-        uint32_t size, const void* data)
+                                                uint32_t size, const void* data)
     {
         vkCmdPushConstants(cmd, layout, stageFlags, offset, size, data);
     }
 
     void VulkanCommandEncoder::Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
-        uint32_t firstInstance)
+                                    uint32_t firstInstance)
     {
-        vkCmdDraw(cmd, vertexCount,instanceCount, firstVertex,firstInstance);
+        vkCmdDraw(cmd, vertexCount, instanceCount, firstVertex, firstInstance);
     }
 
     void VulkanCommandEncoder::DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex,
-        int32_t vertexOffset, uint32_t firstInstance)
+                                           int32_t vertexOffset, uint32_t firstInstance)
     {
-        vkCmdDrawIndexed(cmd, indexCount,instanceCount, firstIndex,vertexOffset, firstInstance);
+        vkCmdDrawIndexed(cmd, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
     }
 
     void VulkanCommandEncoder::DrawIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount, uint32_t stride)
     {
-        vkCmdDrawIndirect(cmd, buffer,offset, drawCount,stride);
+        vkCmdDrawIndirect(cmd, buffer, offset, drawCount, stride);
     }
 
     void VulkanCommandEncoder::DrawIndexedIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount,
-        uint32_t stride)
+                                                   uint32_t stride)
     {
         vkCmdDrawIndexedIndirect(cmd, buffer, offset, drawCount, stride);
     }
 
     void VulkanCommandEncoder::DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer,
-        VkDeviceSize countOffset, uint32_t maxDrawCount, uint32_t stride)
+                                                        VkDeviceSize countOffset, uint32_t maxDrawCount,
+                                                        uint32_t stride)
     {
         vkCmdDrawIndexedIndirectCount(cmd, buffer, offset, countBuffer, countOffset, maxDrawCount, stride);
     }
@@ -148,14 +148,14 @@ namespace vkvw
     }
 
     void VulkanCommandEncoder::ImageBarrier(
-    VkImage image,
-    VkImageLayout oldLayout,
-    VkImageLayout newLayout,
-    VkPipelineStageFlags2 srcStage,
-    VkAccessFlags2 srcAccess,
-    VkPipelineStageFlags2 dstStage,
-    VkAccessFlags2 dstAccess,
-    VkImageAspectFlags aspectMask)
+        VkImage image,
+        VkImageLayout oldLayout,
+        VkImageLayout newLayout,
+        VkPipelineStageFlags2 srcStage,
+        VkAccessFlags2 srcAccess,
+        VkPipelineStageFlags2 dstStage,
+        VkAccessFlags2 dstAccess,
+        VkImageAspectFlags aspectMask)
     {
         VkImageSubresourceRange range{
             .aspectMask = aspectMask,

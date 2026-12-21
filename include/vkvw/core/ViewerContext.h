@@ -26,7 +26,7 @@ namespace vkvw
         EventDispatcher* events = nullptr;
         LinearBufferArena* frameArena = nullptr;
 
-        VkExtent2D viewportExtent = {0, 0};
+        VkExtent2D viewportExtent = { 0, 0 };
         VkFormat swapchainFormat = VK_FORMAT_UNDEFINED;
         Image* swapchainImage = nullptr;
         uint32_t frameIndex = 0;

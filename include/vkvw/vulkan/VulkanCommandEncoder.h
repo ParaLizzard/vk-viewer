@@ -10,17 +10,20 @@
 #include <vulkan/vulkan.h>
 #include "vkvw/vulkan/CommandEncoder.h"
 
-namespace vkvw {
+namespace vkvw
+{
 
     class Context;
     class BindlessManager;
 
-    class VulkanCommandEncoder final : public ICommandEncoder {
+    class VulkanCommandEncoder final : public ICommandEncoder
+    {
     public:
         VulkanCommandEncoder(Context& context, BindlessManager& bindless);
         ~VulkanCommandEncoder() override = default;
 
-        void SetCommandBuffer(VkCommandBuffer commandBuffer) noexcept {
+        void SetCommandBuffer(VkCommandBuffer commandBuffer) noexcept
+        {
             cmd = commandBuffer;
             boundPipeline = VK_NULL_HANDLE;
             boundBindPoint = VK_PIPELINE_BIND_POINT_MAX_ENUM;
@@ -40,16 +43,20 @@ namespace vkvw {
 
         // Pipeline & bindings
         void BindPipeline(const Pipeline& pipeline) override;
-        void BindVertexBuffers(uint32_t firstBinding, std::span<const VkBuffer> buffers, std::span<const VkDeviceSize> offsets) override;
+        void BindVertexBuffers(uint32_t firstBinding, std::span<const VkBuffer> buffers,
+                               std::span<const VkDeviceSize> offsets) override;
         void BindIndexBuffer(VkBuffer buffer, VkDeviceSize offset, VkIndexType indexType) override;
-        void PushConstantsRaw(VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset, uint32_t size, const void* data) override;
+        void PushConstantsRaw(VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset, uint32_t size,
+                              const void* data) override;
 
         // Draw & Compute
         void Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance) override;
-        void DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance) override;
+        void DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset,
+                         uint32_t firstInstance) override;
         void DrawIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount, uint32_t stride) override;
         void DrawIndexedIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount, uint32_t stride) override;
-        void DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer, VkDeviceSize countOffset, uint32_t maxDrawCount, uint32_t stride) override;
+        void DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer,
+                                      VkDeviceSize countOffset, uint32_t maxDrawCount, uint32_t stride) override;
         void Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) override;
 
         // Synchronization

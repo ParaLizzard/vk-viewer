@@ -17,17 +17,17 @@
  * debugbreak -> Invokes hardware breakpoint instruction. Can be conditional. Is faster than IDE breakpoint. Persistent in code.
  */
 #if defined(_MSC_VER)
-    #define ENGINE_FORCEINLINE __forceinline
-    #define ENGINE_NOINLINE __declspec(noinline)
-    #define ENGINE_DEBUGBREAK() __debugbreak()
+#define ENGINE_FORCEINLINE __forceinline
+#define ENGINE_NOINLINE __declspec(noinline)
+#define ENGINE_DEBUGBREAK() __debugbreak()
 #elif defined(__GNUC__) || defined(__clang__)
-    #define ENGINE_FORCEINLINE inline __attribute__((always_inline))
-    #define ENGINE_NOINLINE __attribute__((noinline))
-    #define ENGINE_DEBUGBREAK() __builtin_trap()
+#define ENGINE_FORCEINLINE inline __attribute__((always_inline))
+#define ENGINE_NOINLINE __attribute__((noinline))
+#define ENGINE_DEBUGBREAK() __builtin_trap()
 #else
-    #define ENGINE_FORCEINLINE inline
-    #define ENGINE_NOINLINE
-    #define ENGINE_DEBUGBREAK()
+#define ENGINE_FORCEINLINE inline
+#define ENGINE_NOINLINE
+#define ENGINE_DEBUGBREAK()
 #endif
 
 /*
@@ -76,13 +76,16 @@ constexpr size_t operator""_GB(unsigned long long val) noexcept { return val * 1
 /*
  * Enum class bitwise flags helpers
  */
-template<typename EnumType>
-ENGINE_NODISCARD inline constexpr bool EnumHasAnyFlags(EnumType value, EnumType flags) noexcept {
+template <typename EnumType>
+ENGINE_NODISCARD inline constexpr bool EnumHasAnyFlags(EnumType value, EnumType flags) noexcept
+{
     using Underlying = std::underlying_type_t<EnumType>;
     return (static_cast<Underlying>(value) & static_cast<Underlying>(flags)) != static_cast<Underlying>(0);
 }
-template<typename EnumType>
-ENGINE_NODISCARD inline constexpr bool EnumHasAllFlags(EnumType value, EnumType flags) noexcept {
+
+template <typename EnumType>
+ENGINE_NODISCARD inline constexpr bool EnumHasAllFlags(EnumType value, EnumType flags) noexcept
+{
     using Underlying = std::underlying_type_t<EnumType>;
     return (static_cast<Underlying>(value) & static_cast<Underlying>(flags)) == static_cast<Underlying>(flags);
 }
@@ -115,16 +118,20 @@ inline constexpr EnumType& operator^=(EnumType& a, EnumType b) noexcept { return
 /*
  * Fast bitwise alignment
  */
-template<typename T>
-ENGINE_NODISCARD constexpr bool IsPowerOfTwo(T value) noexcept {
+template <typename T>
+ENGINE_NODISCARD constexpr bool IsPowerOfTwo(T value) noexcept
+{
     return value > 0 && (value & (value - 1)) == 0;
 }
-template<typename T>
-ENGINE_NODISCARD constexpr T AlignUp(T value, size_t alignment) noexcept {
+
+template <typename T>
+ENGINE_NODISCARD constexpr T AlignUp(T value, size_t alignment) noexcept
+{
     return static_cast<T>((value + static_cast<T>(alignment) - 1) & ~static_cast<T>(alignment - 1));
 }
-template<typename T>
-ENGINE_NODISCARD constexpr T AlignDown(T value, size_t alignment) noexcept {
+
+template <typename T>
+ENGINE_NODISCARD constexpr T AlignDown(T value, size_t alignment) noexcept
+{
     return static_cast<T>(value & ~static_cast<T>(alignment - 1));
 }
-

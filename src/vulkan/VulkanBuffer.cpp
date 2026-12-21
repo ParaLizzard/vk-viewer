@@ -10,7 +10,7 @@
 
 namespace vkvw
 {
-    Buffer::Buffer(Context &context, const BufferDesc &desc): context(context)
+    Buffer::Buffer(Context& context, const BufferDesc& desc) : context(context)
     {
         ENGINE_ASSERT(desc.size > 0, "Size of buffer cannot be negative");
         size = desc.size;
@@ -23,16 +23,21 @@ namespace vkvw
         bufferInfo.pNext = nullptr;
 
         VmaAllocationCreateInfo allocInfo{};
-        if (desc.memoryUsage == MemoryUsage::GPU_ONLY) {
+        if (desc.memoryUsage == MemoryUsage::GPU_ONLY)
+        {
             allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
             allocInfo.flags = 0;
-        } else if (desc.memoryUsage == MemoryUsage::CPU_TO_GPU) {
+        }
+        else if (desc.memoryUsage == MemoryUsage::CPU_TO_GPU)
+        {
             allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
             allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
-        } else if (desc.memoryUsage == MemoryUsage::GPU_TO_CPU) {
+        }
+        else if (desc.memoryUsage == MemoryUsage::GPU_TO_CPU)
+        {
             allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
             allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT |
-                              VMA_ALLOCATION_CREATE_MAPPED_BIT;;
+                VMA_ALLOCATION_CREATE_MAPPED_BIT;;
         }
         VmaAllocationInfo resultInfo{};
 
@@ -54,14 +59,16 @@ namespace vkvw
         VkMemoryPropertyFlags memProps = 0;
         vmaGetAllocationMemoryProperties(context.Allocator(), allocation, &memProps);
         isHostCoherent = (memProps & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0;
-        isHostVisible  = (memProps & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0;
+        isHostVisible = (memProps & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0;
 
-        if (resultInfo.pMappedData != nullptr) {
+        if (resultInfo.pMappedData != nullptr)
+        {
             mappedData = resultInfo.pMappedData;
             isPersistentlyMapped = true;
         }
 
-        if (static_cast<uint32_t>(desc.usage) & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) {
+        if (static_cast<uint32_t>(desc.usage) & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT)
+        {
             VkBufferDeviceAddressInfo bufferDeviceAddressInfo{};
             bufferDeviceAddressInfo.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO;
             bufferDeviceAddressInfo.buffer = buffer;
@@ -72,14 +79,15 @@ namespace vkvw
             ENGINE_ASSERT(gpuAddress % 16 == 0, "BDA address must be 16-byte aligned");
         }
 
-        if (!desc.debugName.empty()) {
+        if (!desc.debugName.empty())
+        {
             context.SetObjectName(buffer, desc.debugName);
         }
     }
 
     Buffer::~Buffer()
     {
-       Destroy();
+        Destroy();
     }
 
     Buffer::Buffer(Buffer&& other) noexcept
@@ -103,9 +111,10 @@ namespace vkvw
         other.isHostVisible = false;
     }
 
-    Buffer & Buffer::operator=(Buffer &&other) noexcept
+    Buffer& Buffer::operator=(Buffer&& other) noexcept
     {
-        if (this != &other) {
+        if (this != &other)
+        {
             ENGINE_ASSERT(&context == &other.context, "Cannot move-assign VulkanBuffer across different Contexts");
             Destroy();
 
@@ -132,13 +141,15 @@ namespace vkvw
 
     void Buffer::Destroy() noexcept
     {
-        if (mappedData != nullptr && !isPersistentlyMapped && allocation != VK_NULL_HANDLE) {
+        if (mappedData != nullptr && !isPersistentlyMapped && allocation != VK_NULL_HANDLE)
+        {
             vmaUnmapMemory(context.Allocator(), allocation);
         }
         mappedData = nullptr;
         isPersistentlyMapped = false;
 
-        if (buffer != VK_NULL_HANDLE) {
+        if (buffer != VK_NULL_HANDLE)
+        {
             vmaDestroyBuffer(context.Allocator(), buffer, allocation);
             buffer = VK_NULL_HANDLE;
             allocation = VK_NULL_HANDLE;
@@ -150,9 +161,10 @@ namespace vkvw
         isHostVisible = false;
     }
 
-    void * Buffer::Map()
+    void* Buffer::Map()
     {
-        if (mappedData != nullptr) {
+        if (mappedData != nullptr)
+        {
             return mappedData;
         }
 
@@ -163,18 +175,20 @@ namespace vkvw
 
     void Buffer::Unmap()
     {
-        if (isPersistentlyMapped || mappedData == nullptr) {
+        if (isPersistentlyMapped || mappedData == nullptr)
+        {
             return;
         }
         vmaUnmapMemory(context.Allocator(), allocation);
         mappedData = nullptr;
     }
 
-    void Buffer::UpdateData(const void *data, VkDeviceSize dataSize, VkDeviceSize offset)
+    void Buffer::UpdateData(const void* data, VkDeviceSize dataSize, VkDeviceSize offset)
     {
         ENGINE_VERIFY(offset <= size, "UpdateData offset ({}) exceeds buffer size ({})", offset, size);
         const VkDeviceSize copySize = (dataSize == VK_WHOLE_SIZE) ? (size - offset) : dataSize;
-        if (copySize == 0) {
+        if (copySize == 0)
+        {
             return;
         }
         ENGINE_VERIFY(data != nullptr, "UpdateData source pointer must not be null");
@@ -188,11 +202,12 @@ namespace vkvw
         Flush(copySize, offset);
     }
 
-    void Buffer::ReadData(void *dst, VkDeviceSize readSize, VkDeviceSize offset)
+    void Buffer::ReadData(void* dst, VkDeviceSize readSize, VkDeviceSize offset)
     {
         ENGINE_VERIFY(offset <= size, "ReadData offset ({}) exceeds buffer size ({})", offset, size);
         const VkDeviceSize copySize = (readSize == VK_WHOLE_SIZE) ? (size - offset) : readSize;
-        if (copySize == 0) {
+        if (copySize == 0)
+        {
             return;
         }
         ENGINE_VERIFY(dst != nullptr, "ReadData destination pointer must not be null");

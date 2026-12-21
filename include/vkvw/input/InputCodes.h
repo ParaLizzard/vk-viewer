@@ -7,8 +7,10 @@
 #pragma once
 #include <cstdint>
 
-namespace vkvw {
-    enum class KeyCode : uint16_t {
+namespace vkvw
+{
+    enum class KeyCode : uint16_t
+    {
         Unknown = 0,
         // Printable Keys
         Space = 32, Apostrophe = 39, Comma = 44, Minus = 45, Period = 46, Slash = 47,
@@ -35,7 +37,8 @@ namespace vkvw {
         Menu = 348
     };
 
-    enum class MouseButton : uint8_t {
+    enum class MouseButton : uint8_t
+    {
         Left = 0,
         Right = 1,
         Middle = 2,
@@ -44,7 +47,8 @@ namespace vkvw {
         Count
     };
 
-    enum class GamepadButton : uint8_t {
+    enum class GamepadButton : uint8_t
+    {
         A = 0,
         B = 1,
         X = 2,
@@ -63,7 +67,8 @@ namespace vkvw {
         Count
     };
 
-    enum class GamepadAxis : uint8_t {
+    enum class GamepadAxis : uint8_t
+    {
         LeftX = 0,
         LeftY = 1,
         RightX = 2,

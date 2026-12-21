@@ -20,7 +20,8 @@
 #include "vkvw/vulkan/VulkanSwapchain.h"
 
 
-namespace vkvw {
+namespace vkvw
+{
 
     class Context;
     class BindlessManager;
@@ -29,26 +30,30 @@ namespace vkvw {
     /**
      *  @brief Defines render context for a single frame
      */
-    struct FrameSlot {
+    struct FrameSlot
+    {
         uint32_t frameIndex = 0;
         VkCommandPool commandPool = VK_NULL_HANDLE;
         VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
         std::unique_ptr<LinearBufferArena> uploadArena;
         std::vector<std::function<void()>> deletionQueue;
 
-        void DeferDelete(std::function<void()> fn) {
+        void DeferDelete(std::function<void()> fn)
+        {
             deletionQueue.push_back(std::move(fn));
         }
 
-        void FlushDeletions() {
-            for (auto & it : std::ranges::reverse_view(deletionQueue)) {
+        void FlushDeletions()
+        {
+            for (auto& it : std::ranges::reverse_view(deletionQueue)) {
                 it();
             }
             deletionQueue.clear();
         }
     };
 
-    class FrameRing {
+    class FrameRing
+    {
     public:
         static constexpr uint32_t FRAMES_IN_FLIGHT = SwapChain::FRAMES_IN_FLIGHT;
 

@@ -17,21 +17,24 @@
 
 namespace vkvw
 {
-    struct PackedSpecialization {
+    struct PackedSpecialization
+    {
         std::vector<VkSpecializationMapEntry> entries;
         std::vector<std::byte> data;
         VkSpecializationInfo info{};
 
         // Packs vector of specialization constants into single vulkan struct
-        const VkSpecializationInfo* Pack(const std::vector<SpecializationConstant>& constants) {
+        const VkSpecializationInfo* Pack(const std::vector<SpecializationConstant>& constants)
+        {
             if (constants.empty()) return nullptr;
 
             entries.reserve(constants.size());
-            for (const auto& c : constants) {
+            for (const auto& c : constants)
+            {
                 auto offset = static_cast<uint32_t>(data.size());
                 data.resize(offset + c.size);
                 std::memcpy(data.data() + offset, &c.rawValue, c.size);
-                entries.push_back({ .constantID = c.id, .offset = offset, .size = c.size });
+                entries.push_back({.constantID = c.id, .offset = offset, .size = c.size});
             }
 
             info = {
@@ -45,7 +48,7 @@ namespace vkvw
     };
 
     PipelineCache::PipelineCache(Context& context, VkDescriptorSetLayout bindlessLayout)
-    : context(context), bindlessLayout(bindlessLayout)
+        : context(context), bindlessLayout(bindlessLayout)
     {
     }
 
@@ -53,15 +56,19 @@ namespace vkvw
     {
         pipelineMap.clear();
 
-        for (auto& [hash, layout] : layoutMap) {
-            if (layout != VK_NULL_HANDLE) {
+        for (auto& [hash, layout] : layoutMap)
+        {
+            if (layout != VK_NULL_HANDLE)
+            {
                 vkDestroyPipelineLayout(context.Device(), layout, nullptr);
             }
         }
         layoutMap.clear();
     }
 
-    VkPipelineLayout PipelineCache::GetOrCreatePipelineLayout(VkShaderStageFlags pushStageFlags, uint32_t pushConstantSize, const std::vector<VkDescriptorSetLayout>& extraSetLayouts)
+    VkPipelineLayout PipelineCache::GetOrCreatePipelineLayout(VkShaderStageFlags pushStageFlags,
+                                                              uint32_t pushConstantSize,
+                                                              const std::vector<VkDescriptorSetLayout>& extraSetLayouts)
     {
         ENGINE_VERIFY(pushConstantSize <= context.GetCapabilities().maxPushConstantSize,
                       "Requested pushConstantSize ({}) exceeds device limit ({})",
@@ -71,14 +78,16 @@ namespace vkvw
         // Try finding existing layout
         uint64_t layoutHash = reinterpret_cast<uintptr_t>(bindlessLayout);
         HashCombine(layoutHash, extraSetLayouts.size());
-        for (VkDescriptorSetLayout setLayout : extraSetLayouts) {
+        for (VkDescriptorSetLayout setLayout : extraSetLayouts)
+        {
             HashCombine(layoutHash, reinterpret_cast<uintptr_t>(setLayout));
         }
         HashCombine(layoutHash, static_cast<uint32_t>(pushStageFlags));
         HashCombine(layoutHash, pushConstantSize);
 
         auto it = layoutMap.find(layoutHash);
-        if (it != layoutMap.end()) {
+        if (it != layoutMap.end())
+        {
             return it->second;
         }
 
@@ -90,10 +99,12 @@ namespace vkvw
 
         std::vector<VkDescriptorSetLayout> setLayouts;
         setLayouts.reserve((bindlessLayout != VK_NULL_HANDLE ? 1 : 0) + extraSetLayouts.size());
-        if (bindlessLayout != VK_NULL_HANDLE) {
+        if (bindlessLayout != VK_NULL_HANDLE)
+        {
             setLayouts.push_back(bindlessLayout);
         }
-        for (VkDescriptorSetLayout setLayout : extraSetLayouts) {
+        for (VkDescriptorSetLayout setLayout : extraSetLayouts)
+        {
             ENGINE_ASSERT(setLayout != VK_NULL_HANDLE, "Extra descriptor set layout must not be VK_NULL_HANDLE");
             setLayouts.push_back(setLayout);
         }
@@ -123,16 +134,19 @@ namespace vkvw
         // Try to find the same pipeline
         uint64_t hash = HashGraphicsDesc(desc);
         auto it = pipelineMap.find(hash);
-        if (it != pipelineMap.end()) {
+        if (it != pipelineMap.end())
+        {
             return it->second;
         }
 
         VkShaderStageFlags pushStageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
-        if (context.GetCapabilities().meshShaders) {
+        if (context.GetCapabilities().meshShaders)
+        {
             pushStageFlags |= VK_SHADER_STAGE_TASK_BIT_EXT | VK_SHADER_STAGE_MESH_BIT_EXT;
         }
 
-        VkPipelineLayout pipelineLayout = GetOrCreatePipelineLayout(pushStageFlags, desc.pushConstantSize, desc.descriptorSetLayouts);
+        VkPipelineLayout pipelineLayout = GetOrCreatePipelineLayout(pushStageFlags, desc.pushConstantSize,
+                                                                    desc.descriptorSetLayouts);
         VkPipeline pipeline = BuildGraphicsPipeline(desc, pipelineLayout);
         ENGINE_VERIFY(pipeline != VK_NULL_HANDLE, "Failed to create graphics pipeline for: {}", desc.debugName);
 
@@ -149,11 +163,13 @@ namespace vkvw
         // Try to find the same pipeline
         uint64_t hash = HashComputeDesc(desc);
         auto it = pipelineMap.find(hash);
-        if (it != pipelineMap.end()) {
+        if (it != pipelineMap.end())
+        {
             return it->second;
         }
 
-        VkPipelineLayout pipelineLayout = GetOrCreatePipelineLayout(VK_SHADER_STAGE_COMPUTE_BIT, desc.pushConstantSize, desc.descriptorSetLayouts);
+        VkPipelineLayout pipelineLayout = GetOrCreatePipelineLayout(VK_SHADER_STAGE_COMPUTE_BIT, desc.pushConstantSize,
+                                                                    desc.descriptorSetLayouts);
         VkPipeline pipeline = BuildComputePipeline(desc, pipelineLayout);
         ENGINE_VERIFY(pipeline != VK_NULL_HANDLE, "Failed to create compute pipeline for: {}", desc.debugName);
 
@@ -163,33 +179,41 @@ namespace vkvw
         return pso;
     }
 
-    VkPipeline PipelineCache::BuildGraphicsPipeline(const GraphicsPipelineDesc& desc, VkPipelineLayout pipelineLayout) const
+    VkPipeline PipelineCache::BuildGraphicsPipeline(const GraphicsPipelineDesc& desc,
+                                                    VkPipelineLayout pipelineLayout) const
     {
         std::vector<VkPipelineShaderStageCreateInfo> stages;
         std::vector<VkShaderModule> modulesToDestroy;
         stages.reserve(desc.shaderStages.size());
 
-        auto DestroyModules = [&]() {
-            for (VkShaderModule mod : modulesToDestroy) {
+        auto DestroyModules = [&]()
+        {
+            for (VkShaderModule mod : modulesToDestroy)
+            {
                 vkDestroyShaderModule(context.Device(), mod, nullptr);
             }
         };
 
         bool hasMeshShader = false;
-        for (const auto& stageDesc : desc.shaderStages) {
-            if (stageDesc.stage == VK_SHADER_STAGE_TASK_BIT_EXT || stageDesc.stage == VK_SHADER_STAGE_MESH_BIT_EXT) {
+        for (const auto& stageDesc : desc.shaderStages)
+        {
+            if (stageDesc.stage == VK_SHADER_STAGE_TASK_BIT_EXT || stageDesc.stage == VK_SHADER_STAGE_MESH_BIT_EXT)
+            {
                 hasMeshShader = true;
             }
-            if (stageDesc.path.empty()) {
+            if (stageDesc.path.empty())
+            {
                 DestroyModules();
                 LOG_ERROR("VulkanPipelineCache", "Empty shader path in graphics pipeline: {}", desc.debugName);
                 return VK_NULL_HANDLE;
             }
 
             VkShaderModule module = CreateShaderModule(stageDesc.path);
-            if (module == VK_NULL_HANDLE) {
+            if (module == VK_NULL_HANDLE)
+            {
                 DestroyModules();
-                LOG_ERROR("VulkanPipelineCache", "Failed to load shader stage for graphics pipeline: {}", desc.debugName);
+                LOG_ERROR("VulkanPipelineCache", "Failed to load shader stage for graphics pipeline: {}",
+                          desc.debugName);
                 return VK_NULL_HANDLE;
             }
 
@@ -206,12 +230,14 @@ namespace vkvw
             });
         }
 
-        if (stages.empty()) {
+        if (stages.empty())
+        {
             LOG_ERROR("VulkanPipelineCache", "No shader stages provided for graphics pipeline: {}", desc.debugName);
             return VK_NULL_HANDLE;
         }
 
-        if (hasMeshShader && !context.GetCapabilities().meshShaders) {
+        if (hasMeshShader && !context.GetCapabilities().meshShaders)
+        {
             DestroyModules();
             LOG_ERROR("VulkanPipelineCache", "Mesh/Task shaders are not supported on this device: {}", desc.debugName);
             return VK_NULL_HANDLE;
@@ -222,7 +248,9 @@ namespace vkvw
             .pNext = nullptr,
             .viewMask = 0,
             .colorAttachmentCount = static_cast<uint32_t>(desc.colorAttachmentFormats.size()),
-            .pColorAttachmentFormats = desc.colorAttachmentFormats.empty() ? nullptr : desc.colorAttachmentFormats.data(),
+            .pColorAttachmentFormats = desc.colorAttachmentFormats.empty()
+                                           ? nullptr
+                                           : desc.colorAttachmentFormats.data(),
             .depthAttachmentFormat = desc.depthAttachmentFormat,
             .stencilAttachmentFormat = VK_FORMAT_UNDEFINED
         };
@@ -312,33 +340,35 @@ namespace vkvw
         };
 
         std::vector<VkPipelineColorBlendAttachmentState> blendAttachments(desc.colorAttachmentFormats.size());
-        for (size_t i = 0; i < desc.colorAttachmentFormats.size(); ++i) {
+        for (size_t i = 0; i < desc.colorAttachmentFormats.size(); ++i)
+        {
             auto& blend = blendAttachments[i];
             blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
-                                   VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+                VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 
-            switch (desc.blendMode) {
-                case BlendMode::Opaque:
-                    blend.blendEnable = VK_FALSE;
-                    break;
-                case BlendMode::AlphaBlend:
-                    blend.blendEnable = VK_TRUE;
-                    blend.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-                    blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-                    blend.colorBlendOp = VK_BLEND_OP_ADD;
-                    blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-                    blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-                    blend.alphaBlendOp = VK_BLEND_OP_ADD;
-                    break;
-                case BlendMode::Additive:
-                    blend.blendEnable = VK_TRUE;
-                    blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-                    blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-                    blend.colorBlendOp = VK_BLEND_OP_ADD;
-                    blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-                    blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-                    blend.alphaBlendOp = VK_BLEND_OP_ADD;
-                    break;
+            switch (desc.blendMode)
+            {
+            case BlendMode::Opaque:
+                blend.blendEnable = VK_FALSE;
+                break;
+            case BlendMode::AlphaBlend:
+                blend.blendEnable = VK_TRUE;
+                blend.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+                blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+                blend.colorBlendOp = VK_BLEND_OP_ADD;
+                blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+                blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+                blend.alphaBlendOp = VK_BLEND_OP_ADD;
+                break;
+            case BlendMode::Additive:
+                blend.blendEnable = VK_TRUE;
+                blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+                blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+                blend.colorBlendOp = VK_BLEND_OP_ADD;
+                blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+                blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+                blend.alphaBlendOp = VK_BLEND_OP_ADD;
+                break;
             }
         }
 
@@ -350,7 +380,7 @@ namespace vkvw
             .logicOp = VK_LOGIC_OP_COPY,
             .attachmentCount = static_cast<uint32_t>(blendAttachments.size()),
             .pAttachments = blendAttachments.empty() ? nullptr : blendAttachments.data(),
-            .blendConstants = { 0.0f, 0.0f, 0.0f, 0.0f }
+            .blendConstants = {0.0f, 0.0f, 0.0f, 0.0f}
         };
 
         VkGraphicsPipelineCreateInfo pipelineInfo{
@@ -380,22 +410,26 @@ namespace vkvw
 
         DestroyModules();
 
-        if (res != VK_SUCCESS || pipeline == VK_NULL_HANDLE) {
+        if (res != VK_SUCCESS || pipeline == VK_NULL_HANDLE)
+        {
             LOG_ERROR("VulkanPipelineCache", "vkCreateGraphicsPipelines failed for: {}", desc.debugName);
             return VK_NULL_HANDLE;
         }
 
-        if (!desc.debugName.empty()) {
+        if (!desc.debugName.empty())
+        {
             context.SetObjectName(pipeline, desc.debugName);
         }
 
         return pipeline;
     }
 
-    VkPipeline PipelineCache::BuildComputePipeline(const ComputePipelineDesc& desc, VkPipelineLayout pipelineLayout) const
+    VkPipeline PipelineCache::BuildComputePipeline(const ComputePipelineDesc& desc,
+                                                   VkPipelineLayout pipelineLayout) const
     {
         VkShaderModule compModule = CreateShaderModule(desc.computeShaderPath);
-        if (compModule == VK_NULL_HANDLE) {
+        if (compModule == VK_NULL_HANDLE)
+        {
             LOG_ERROR("VulkanPipelineCache", "Failed to load compute shader for: {}", desc.debugName);
             return VK_NULL_HANDLE;
         }
@@ -427,12 +461,14 @@ namespace vkvw
 
         vkDestroyShaderModule(context.Device(), compModule, nullptr);
 
-        if (res != VK_SUCCESS || pipeline == VK_NULL_HANDLE) {
+        if (res != VK_SUCCESS || pipeline == VK_NULL_HANDLE)
+        {
             LOG_ERROR("VulkanPipelineCache", "vkCreateComputePipelines failed for: {}", desc.debugName);
             return VK_NULL_HANDLE;
         }
 
-        if (!desc.debugName.empty()) {
+        if (!desc.debugName.empty())
+        {
             context.SetObjectName(pipeline, desc.debugName);
         }
 
@@ -447,33 +483,43 @@ namespace vkvw
         size_t reloaded = 0;
         size_t failed = 0;
 
-        for (const auto& [hash, desc] : graphicsDescs) {
+        for (const auto& [hash, desc] : graphicsDescs)
+        {
             auto psoIt = pipelineMap.find(hash);
-            if (psoIt == pipelineMap.end() || !psoIt->second) {
+            if (psoIt == pipelineMap.end() || !psoIt->second)
+            {
                 continue;
             }
 
             VkPipeline newPipeline = BuildGraphicsPipeline(desc, psoIt->second->GetLayout());
-            if (newPipeline != VK_NULL_HANDLE) {
+            if (newPipeline != VK_NULL_HANDLE)
+            {
                 psoIt->second->ReplacePipeline(newPipeline);
                 ++reloaded;
-            } else {
+            }
+            else
+            {
                 LOG_WARN("VulkanPipelineCache", "Keeping existing graphics pipeline for: {}", desc.debugName);
                 ++failed;
             }
         }
 
-        for (const auto& [hash, desc] : computeDescs) {
+        for (const auto& [hash, desc] : computeDescs)
+        {
             auto psoIt = pipelineMap.find(hash);
-            if (psoIt == pipelineMap.end() || !psoIt->second) {
+            if (psoIt == pipelineMap.end() || !psoIt->second)
+            {
                 continue;
             }
 
             VkPipeline newPipeline = BuildComputePipeline(desc, psoIt->second->GetLayout());
-            if (newPipeline != VK_NULL_HANDLE) {
+            if (newPipeline != VK_NULL_HANDLE)
+            {
                 psoIt->second->ReplacePipeline(newPipeline);
                 ++reloaded;
-            } else {
+            }
+            else
+            {
                 LOG_WARN("VulkanPipelineCache", "Keeping existing compute pipeline for: {}", desc.debugName);
                 ++failed;
             }
@@ -487,17 +533,20 @@ namespace vkvw
         uint64_t hash = 1ull;
         HashCombine(hash, reinterpret_cast<uintptr_t>(bindlessLayout));
         HashCombine(hash, desc.shaderStages.size());
-        for (const auto& stage : desc.shaderStages) {
+        for (const auto& stage : desc.shaderStages)
+        {
             HashCombine(hash, static_cast<uint32_t>(stage.stage));
             HashCombine(hash, Hash64(stage.path));
             HashCombine(hash, Hash64(stage.entryPoint));
         }
         HashCombine(hash, desc.vertexBindings.size());
-        for (const auto& b : desc.vertexBindings) {
+        for (const auto& b : desc.vertexBindings)
+        {
             HashCombine(hash, b.binding, b.stride, static_cast<uint32_t>(b.inputRate));
         }
         HashCombine(hash, desc.vertexAttributes.size());
-        for (const auto& a : desc.vertexAttributes) {
+        for (const auto& a : desc.vertexAttributes)
+        {
             HashCombine(hash, a.location, a.binding, static_cast<uint32_t>(a.format), a.offset);
         }
         HashCombine(hash, static_cast<uint32_t>(desc.cullMode));
@@ -507,15 +556,18 @@ namespace vkvw
         HashCombine(hash, static_cast<uint32_t>(desc.depthCompareOp));
         HashCombine(hash, static_cast<uint32_t>(desc.blendMode));
         HashCombine(hash, desc.colorAttachmentFormats.size());
-        for (VkFormat format : desc.colorAttachmentFormats) {
+        for (VkFormat format : desc.colorAttachmentFormats)
+        {
             HashCombine(hash, static_cast<uint32_t>(format));
         }
         HashCombine(hash, desc.specializationConstants.size());
-        for (const auto& sc : desc.specializationConstants) {
+        for (const auto& sc : desc.specializationConstants)
+        {
             HashCombine(hash, sc.id, sc.size, sc.rawValue);
         }
         HashCombine(hash, desc.descriptorSetLayouts.size());
-        for (VkDescriptorSetLayout setLayout : desc.descriptorSetLayouts) {
+        for (VkDescriptorSetLayout setLayout : desc.descriptorSetLayouts)
+        {
             HashCombine(hash, reinterpret_cast<uintptr_t>(setLayout));
         }
         HashCombine(hash, static_cast<uint32_t>(desc.depthAttachmentFormat));
@@ -531,11 +583,13 @@ namespace vkvw
         HashCombine(hash, Hash64(desc.computeShaderPath));
         HashCombine(hash, Hash64(desc.entryPoint));
         HashCombine(hash, desc.specializationConstants.size());
-        for (const auto& sc : desc.specializationConstants) {
+        for (const auto& sc : desc.specializationConstants)
+        {
             HashCombine(hash, sc.id, sc.size, sc.rawValue);
         }
         HashCombine(hash, desc.descriptorSetLayouts.size());
-        for (VkDescriptorSetLayout setLayout : desc.descriptorSetLayouts) {
+        for (VkDescriptorSetLayout setLayout : desc.descriptorSetLayouts)
+        {
             HashCombine(hash, reinterpret_cast<uintptr_t>(setLayout));
         }
         HashCombine(hash, desc.pushConstantSize);
@@ -545,7 +599,8 @@ namespace vkvw
     VkShaderModule PipelineCache::CreateShaderModule(const std::string& path) const
     {
         auto code = ReadShaderFile(path);
-        if (code.empty() || code.size() % 4 != 0) {
+        if (code.empty() || code.size() % 4 != 0)
+        {
             LOG_ERROR("VulkanPipelineCache", "Invalid shader bytecode (empty or not multiple of 4): {}", path);
             return VK_NULL_HANDLE;
         }
@@ -560,7 +615,8 @@ namespace vkvw
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;
         VkResult res = vkCreateShaderModule(context.Device(), &createInfo, nullptr, &shaderModule);
-        if (res != VK_SUCCESS) {
+        if (res != VK_SUCCESS)
+        {
             LOG_ERROR("VulkanPipelineCache", "vkCreateShaderModule failed for: {}", path);
             return VK_NULL_HANDLE;
         }
@@ -582,15 +638,18 @@ namespace vkvw
         };
 
         std::ifstream file;
-        for (const auto& cand : candidates) {
+        for (const auto& cand : candidates)
+        {
             file.open(cand, std::ios::ate | std::ios::binary);
-            if (file.is_open()) {
+            if (file.is_open())
+            {
                 break;
             }
             file.clear();
         }
 
-        if (!file.is_open()) {
+        if (!file.is_open())
+        {
             LOG_ERROR("VulkanPipelineCache", "Failed to open shader file: {}", path);
             return {};
         }

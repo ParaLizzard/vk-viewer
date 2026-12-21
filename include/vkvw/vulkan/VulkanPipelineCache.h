@@ -55,7 +55,8 @@ namespace vkvw
         ENGINE_NODISCARD Context& GetContext() const noexcept { return context; }
 
     private:
-        VkPipelineLayout GetOrCreatePipelineLayout(VkShaderStageFlags pushStageFlags, uint32_t pushConstantSize, const std::vector<VkDescriptorSetLayout>& extraSetLayouts);
+        VkPipelineLayout GetOrCreatePipelineLayout(VkShaderStageFlags pushStageFlags, uint32_t pushConstantSize,
+                                                   const std::vector<VkDescriptorSetLayout>& extraSetLayouts);
         VkPipeline BuildGraphicsPipeline(const GraphicsPipelineDesc& desc, VkPipelineLayout pipelineLayout) const;
         VkPipeline BuildComputePipeline(const ComputePipelineDesc& desc, VkPipelineLayout pipelineLayout) const;
 

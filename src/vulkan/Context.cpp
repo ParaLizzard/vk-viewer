@@ -43,7 +43,6 @@ namespace vkvw
             if (debugMessenger != VK_NULL_HANDLE)
             {
                 extFn.pfnDestroyDebugMessenger(instance, debugMessenger, nullptr);
-
             }
 
             vkDestroyInstance(instance, nullptr);
@@ -51,9 +50,9 @@ namespace vkvw
     }
 
     template <typename FeatureStruct>
-bool Context::hasFeatureList(
-    const FeatureStruct& supported,
-    std::type_identity_t<FeatureList<FeatureStruct>> required)
+    bool Context::hasFeatureList(
+        const FeatureStruct& supported,
+        std::type_identity_t<FeatureList<FeatureStruct>> required)
     {
         for (auto feature : required)
         {
@@ -108,16 +107,19 @@ bool Context::hasFeatureList(
     {
         VkDebugUtilsMessengerCreateInfoEXT createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-        createInfo.messageSeverity =    VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
-                                        VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
-                                        VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-                                        VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+        createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
 
-        createInfo.messageType =    VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-                                    VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                                    VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+        createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
 
-        createInfo.pfnUserCallback = [](VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity, VkDebugUtilsMessageTypeFlagsEXT messageTypes, const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, void* pUserData) -> VkBool32
+        createInfo.pfnUserCallback = [](VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+                                        VkDebugUtilsMessageTypeFlagsEXT messageTypes,
+                                        const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+                                        void* pUserData) -> VkBool32
         {
             std::cerr << pCallbackData->pMessage << std::endl;
 
@@ -144,7 +146,7 @@ bool Context::hasFeatureList(
         allocatorInfo.flags = VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT |
             VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
 
-        if (vmaCreateAllocator(&allocatorInfo,&allocator) != VK_SUCCESS)
+        if (vmaCreateAllocator(&allocatorInfo, &allocator) != VK_SUCCESS)
         {
             return false;
         }
@@ -222,18 +224,21 @@ bool Context::hasFeatureList(
                 VkBool32 supportsPresent = VK_FALSE;
                 vkGetPhysicalDeviceSurfaceSupportKHR(pDevice, i, surface, &supportsPresent);
 
-                if (bSupportGraphics && supportsPresent == VK_TRUE) {
+                if (bSupportGraphics && supportsPresent == VK_TRUE)
+                {
                     tempIndices.graphicsFamily = i;
                     tempIndices.presentFamily = i;
                     deviceScore += 100;
                     break;
                 }
 
-                if (bSupportGraphics && !tempIndices.graphicsFamily.has_value()) {
+                if (bSupportGraphics && !tempIndices.graphicsFamily.has_value())
+                {
                     tempIndices.graphicsFamily = i;
                 }
 
-                if (supportsPresent == VK_TRUE && !tempIndices.presentFamily.has_value()) {
+                if (supportsPresent == VK_TRUE && !tempIndices.presentFamily.has_value())
+                {
                     tempIndices.presentFamily = i;
                 }
             }
@@ -249,9 +254,12 @@ bool Context::hasFeatureList(
                 continue;
             }
 
-            if (deviceProps.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU){
+            if (deviceProps.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+            {
                 deviceScore += 1000;
-            } else if (deviceProps.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU) {
+            }
+            else if (deviceProps.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU)
+            {
                 deviceScore += 200;
             }
 
@@ -261,13 +269,16 @@ bool Context::hasFeatureList(
             vkEnumerateDeviceExtensionProperties(pDevice, nullptr, &extensionCount, availableExtensions.data());
 
             std::unordered_set<std::string_view> availableExtSet;
-            for (const auto& ext : availableExtensions) {
+            for (const auto& ext : availableExtensions)
+            {
                 availableExtSet.insert(ext.extensionName);
             }
 
             bool hasAllRequiredExts = true;
-            for (const char* reqExt : requiredExtensions) {
-                if (!availableExtSet.contains(reqExt)) {
+            for (const char* reqExt : requiredExtensions)
+            {
+                if (!availableExtSet.contains(reqExt))
+                {
                     hasAllRequiredExts = false;
                     break;
                 }
@@ -277,10 +288,16 @@ bool Context::hasFeatureList(
                 continue;
             }
 
-            VkPhysicalDeviceVulkan11Features supported11{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES };
-            VkPhysicalDeviceVulkan12Features supported12{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
-            VkPhysicalDeviceVulkan13Features supported13{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
-            VkPhysicalDeviceFeatures2 supportedFeats2{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+            VkPhysicalDeviceVulkan11Features supported11{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES
+            };
+            VkPhysicalDeviceVulkan12Features supported12{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
+            };
+            VkPhysicalDeviceVulkan13Features supported13{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES
+            };
+            VkPhysicalDeviceFeatures2 supportedFeats2{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
 
             supportedFeats2.pNext = &supported11;
             supported11.pNext = &supported12;
@@ -288,22 +305,30 @@ bool Context::hasFeatureList(
             void** tailNext = &supported13.pNext;
 
             // Chained if supported
-            VkPhysicalDeviceMeshShaderFeaturesEXT supportedMesh{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT };
-            if (availableExtSet.contains(VK_EXT_MESH_SHADER_EXTENSION_NAME)) {
+            VkPhysicalDeviceMeshShaderFeaturesEXT supportedMesh{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT
+            };
+            if (availableExtSet.contains(VK_EXT_MESH_SHADER_EXTENSION_NAME))
+            {
                 *tailNext = &supportedMesh;
                 tailNext = &supportedMesh.pNext;
             }
 
             // Chained if supported
-            VkPhysicalDeviceRayQueryFeaturesKHR supportedRayQuery{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR };
-            VkPhysicalDeviceAccelerationStructureFeaturesKHR supportedAccelStruct{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR };
+            VkPhysicalDeviceRayQueryFeaturesKHR supportedRayQuery{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR
+            };
+            VkPhysicalDeviceAccelerationStructureFeaturesKHR supportedAccelStruct{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR
+            };
             if (availableExtSet.contains(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
-                availableExtSet.contains(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
+                availableExtSet.contains(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME))
+            {
                 *tailNext = &supportedRayQuery;
                 tailNext = &supportedRayQuery.pNext;
                 *tailNext = &supportedAccelStruct;
                 tailNext = &supportedAccelStruct.pNext;
-                }
+            }
 
             vkGetPhysicalDeviceFeatures2(pDevice, &supportedFeats2);
 
@@ -342,9 +367,15 @@ bool Context::hasFeatureList(
             }
 
             VkPhysicalDeviceAccelerationStructurePropertiesKHR accelerationStructureProperties{};
-            accelerationStructureProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR;
-            VkPhysicalDeviceSubgroupProperties subgroupProps{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES, .pNext = &accelerationStructureProperties };
-            VkPhysicalDeviceProperties2 props2{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &subgroupProps };
+            accelerationStructureProperties.sType =
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR;
+            VkPhysicalDeviceSubgroupProperties subgroupProps{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+                .pNext = &accelerationStructureProperties
+            };
+            VkPhysicalDeviceProperties2 props2{
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &subgroupProps
+            };
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
             tempCaps.maxColorAttachments = deviceProps.limits.maxColorAttachments;
@@ -353,7 +384,8 @@ bool Context::hasFeatureList(
             tempCaps.maxBoundDescriptorSets = deviceProps.limits.maxBoundDescriptorSets;
             tempCaps.maxDescriptorSetSampledImages = deviceProps.limits.maxDescriptorSetSampledImages;
             tempCaps.maxDescriptorSetStorageImages = deviceProps.limits.maxDescriptorSetStorageImages;
-            tempCaps.maxDescriptorSetAccelerationStructures = accelerationStructureProperties.maxDescriptorSetAccelerationStructures;
+            tempCaps.maxDescriptorSetAccelerationStructures = accelerationStructureProperties.
+                maxDescriptorSetAccelerationStructures;
 
             VkSurfaceCapabilitiesKHR surfaceCaps = GetPhysicalDeviceSurfaceCaps(pDevice);
             tempCaps.surface = surfaceCaps;
@@ -395,10 +427,16 @@ bool Context::hasFeatureList(
 
     bool Context::CreateLogicalDevice()
     {
-        VkPhysicalDeviceFeatures2 deviceFeatures{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
-        VkPhysicalDeviceVulkan11Features deviceFeatures11{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES };
-        VkPhysicalDeviceVulkan12Features deviceFeatures12{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
-        VkPhysicalDeviceVulkan13Features deviceFeatures13{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+        VkPhysicalDeviceFeatures2 deviceFeatures{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        VkPhysicalDeviceVulkan11Features deviceFeatures11{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES
+        };
+        VkPhysicalDeviceVulkan12Features deviceFeatures12{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
+        };
+        VkPhysicalDeviceVulkan13Features deviceFeatures13{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES
+        };
 
         enableFeatureList(deviceFeatures.features, vulkanFeatures);
         enableFeatureList(deviceFeatures11, vulkanFeatures11);
@@ -410,7 +448,9 @@ bool Context::hasFeatureList(
         deviceFeatures12.pNext = &deviceFeatures13;
         void** tailNext = &deviceFeatures13.pNext;
 
-        VkPhysicalDeviceMeshShaderFeaturesEXT meshFeatures{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT };
+        VkPhysicalDeviceMeshShaderFeaturesEXT meshFeatures{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT
+        };
         if (capabilities.meshShaders)
         {
             enableFeatureList(meshFeatures, optionalMeshFeatures);
@@ -418,8 +458,12 @@ bool Context::hasFeatureList(
             tailNext = &meshFeatures.pNext;
         }
 
-        VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR };
-        VkPhysicalDeviceAccelerationStructureFeaturesKHR accelStructFeatures{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR };
+        VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR
+        };
+        VkPhysicalDeviceAccelerationStructureFeaturesKHR accelStructFeatures{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR
+        };
         if (capabilities.rayQuery)
         {
             enableFeatureList(rayQueryFeatures, optionalRayQueryFeatures);
@@ -435,7 +479,7 @@ bool Context::hasFeatureList(
         float priority = 1.0f;
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
 
-        VkDeviceQueueCreateInfo graphicsQueueInfo{ .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+        VkDeviceQueueCreateInfo graphicsQueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
         graphicsQueueInfo.queueFamilyIndex = indices.graphicsFamily.value();
         graphicsQueueInfo.queueCount = 1;
         graphicsQueueInfo.pQueuePriorities = &priority;
@@ -443,14 +487,14 @@ bool Context::hasFeatureList(
 
         if (indices.graphicsFamily.value() != indices.presentFamily.value())
         {
-            VkDeviceQueueCreateInfo presentQueueInfo{ .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+            VkDeviceQueueCreateInfo presentQueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
             presentQueueInfo.queueFamilyIndex = indices.presentFamily.value();
             presentQueueInfo.queueCount = 1;
             presentQueueInfo.pQueuePriorities = &priority;
             queueCreateInfos.push_back(presentQueueInfo);
         }
 
-        VkDeviceCreateInfo deviceInfo{ .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO };
+        VkDeviceCreateInfo deviceInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
         deviceInfo.pNext = &deviceFeatures;
         deviceInfo.pEnabledFeatures = nullptr;
         deviceInfo.enabledExtensionCount = static_cast<uint32_t>(enabledDeviceExtensions.size());
@@ -477,7 +521,8 @@ bool Context::hasFeatureList(
             queueInfo.queueFamilyIndex = indices.presentFamily.value();;
 
             vkGetDeviceQueue2(device, &queueInfo, &presentQueue);
-        } else
+        }
+        else
         {
             presentQueue = graphicsQueue;
         }
@@ -490,7 +535,7 @@ bool Context::hasFeatureList(
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = indices.graphicsFamily.value();
 
-        if (vkCreateCommandPool(device, &poolInfo, nullptr, &commandPool)!= VK_SUCCESS)
+        if (vkCreateCommandPool(device, &poolInfo, nullptr, &commandPool) != VK_SUCCESS)
         {
             return false;
         }
@@ -561,7 +606,7 @@ bool Context::hasFeatureList(
     VkSurfaceCapabilitiesKHR Context::GetPhysicalDeviceSurfaceCaps(VkPhysicalDevice pDevice) const
     {
         VkSurfaceCapabilitiesKHR props;
-        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pDevice,surface, &props);
+        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pDevice, surface, &props);
         return props;
     }
 
@@ -571,7 +616,8 @@ bool Context::hasFeatureList(
         vkGetPhysicalDeviceSurfacePresentModesKHR(pDevice, surface, &presentModeCount, nullptr);
 
         std::vector<VkPresentModeKHR> modes(presentModeCount);
-        if (presentModeCount > 0) {
+        if (presentModeCount > 0)
+        {
             vkGetPhysicalDeviceSurfacePresentModesKHR(pDevice, surface, &presentModeCount, modes.data());
         }
 
@@ -584,7 +630,8 @@ bool Context::hasFeatureList(
         vkGetPhysicalDeviceSurfaceFormatsKHR(pDevice, surface, &formatCount, nullptr);
 
         std::vector<VkSurfaceFormatKHR> formats(formatCount);
-        if (formatCount > 0) {
+        if (formatCount > 0)
+        {
             vkGetPhysicalDeviceSurfaceFormatsKHR(pDevice, surface, &formatCount, formats.data());
         }
 
@@ -593,7 +640,8 @@ bool Context::hasFeatureList(
 
     void Context::SetObjectName(uint64_t objectHandle, VkObjectType objectType, std::string_view name) const
     {
-        if (extFn.pfnSetObjectName && device != VK_NULL_HANDLE && objectHandle != 0) {
+        if (extFn.pfnSetObjectName && device != VK_NULL_HANDLE && objectHandle != 0)
+        {
             std::string nullTerminatedName(name);
             VkDebugUtilsObjectNameInfoEXT info{
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
@@ -607,9 +655,10 @@ bool Context::hasFeatureList(
     }
 
     void Context::SetObjectTag(uint64_t objectHandle, VkObjectType objectType, uint64_t tag, size_t tagSize,
-        const void* tagData) const
+                               const void* tagData) const
     {
-        if (extFn.pfnSetObjectTag && device != VK_NULL_HANDLE && objectHandle != 0) {
+        if (extFn.pfnSetObjectTag && device != VK_NULL_HANDLE && objectHandle != 0)
+        {
             VkDebugUtilsObjectTagInfoEXT info{
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_TAG_INFO_EXT,
                 .pNext = nullptr,
@@ -628,7 +677,8 @@ bool Context::hasFeatureList(
         vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, surface, &capabilities.surface);
     }
 
-    void Context::LoadExtensionFunctions() {
+    void Context::LoadExtensionFunctions()
+    {
         LoadDeviceProc(device, extFn.pfnSetObjectName, "vkSetDebugUtilsObjectNameEXT");
         LoadDeviceProc(device, extFn.pfnSetObjectTag, "vkSetDebugUtilsObjectTagEXT");
         LoadDeviceProc(device, extFn.pfnCmdBeginLabel, "vkCmdBeginDebugUtilsLabelEXT");

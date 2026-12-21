@@ -18,14 +18,15 @@
 #include <vma/vk_mem_alloc.h>
 
 
-
 namespace vkvw
 {
-    struct QueueFamilyIndices {
+    struct QueueFamilyIndices
+    {
         std::optional<uint32_t> graphicsFamily;
         std::optional<uint32_t> presentFamily;
 
-        bool isComplete() const {
+        bool isComplete() const
+        {
             return graphicsFamily.has_value() && presentFamily.has_value();
         }
     };
@@ -33,7 +34,8 @@ namespace vkvw
     /**
      * @brief Hardware capabilities queried during physical device selection and enabled on the logical device
      */
-    struct DeviceCapabilities {
+    struct DeviceCapabilities
+    {
         bool meshShaders = false;
         bool rayQuery = false;
         bool descriptorBuffer = false;
@@ -59,63 +61,88 @@ namespace vkvw
     /**
      *  @brief Maps a Vulkan handle type to its corresponding VkObjectType enumerator.
      */
-    template<typename T>
+    template <typename T>
     struct VulkanObjectTypeTraits;
 
     /**
     * @brief Defines explicit VulkanObjectTypeTraits specialization for a Vulkan handle type.
     */
-    #define DEFINE_VK_OBJECT_TYPE_TRAIT(Type, EnumValue) \
+#define DEFINE_VK_OBJECT_TYPE_TRAIT(Type, EnumValue) \
             template<> struct VulkanObjectTypeTraits<Type> { \
                 static constexpr VkObjectType value = EnumValue; \
             };
 
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkInstance, VK_OBJECT_TYPE_INSTANCE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPhysicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDevice, VK_OBJECT_TYPE_DEVICE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueue, VK_OBJECT_TYPE_QUEUE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSemaphore, VK_OBJECT_TYPE_SEMAPHORE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkFence, VK_OBJECT_TYPE_FENCE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDeviceMemory, VK_OBJECT_TYPE_DEVICE_MEMORY)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkBuffer, VK_OBJECT_TYPE_BUFFER)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkImage, VK_OBJECT_TYPE_IMAGE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkEvent, VK_OBJECT_TYPE_EVENT)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueryPool, VK_OBJECT_TYPE_QUERY_POOL)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkBufferView, VK_OBJECT_TYPE_BUFFER_VIEW)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkImageView, VK_OBJECT_TYPE_IMAGE_VIEW)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkShaderModule, VK_OBJECT_TYPE_SHADER_MODULE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineCache, VK_OBJECT_TYPE_PIPELINE_CACHE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipeline, VK_OBJECT_TYPE_PIPELINE)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSampler, VK_OBJECT_TYPE_SAMPLER)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandPool, VK_OBJECT_TYPE_COMMAND_POOL)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSurfaceKHR, VK_OBJECT_TYPE_SURFACE_KHR)
-        DEFINE_VK_OBJECT_TYPE_TRAIT(VkSwapchainKHR, VK_OBJECT_TYPE_SWAPCHAIN_KHR)
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkInstance, VK_OBJECT_TYPE_INSTANCE)
 
-    #undef DEFINE_VK_OBJECT_TYPE_TRAIT
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkPhysicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkDevice, VK_OBJECT_TYPE_DEVICE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueue, VK_OBJECT_TYPE_QUEUE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkSemaphore, VK_OBJECT_TYPE_SEMAPHORE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkFence, VK_OBJECT_TYPE_FENCE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkDeviceMemory, VK_OBJECT_TYPE_DEVICE_MEMORY)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkBuffer, VK_OBJECT_TYPE_BUFFER)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkImage, VK_OBJECT_TYPE_IMAGE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkEvent, VK_OBJECT_TYPE_EVENT)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkQueryPool, VK_OBJECT_TYPE_QUERY_POOL)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkBufferView, VK_OBJECT_TYPE_BUFFER_VIEW)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkImageView, VK_OBJECT_TYPE_IMAGE_VIEW)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkShaderModule, VK_OBJECT_TYPE_SHADER_MODULE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineCache, VK_OBJECT_TYPE_PIPELINE_CACHE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkPipeline, VK_OBJECT_TYPE_PIPELINE)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkSampler, VK_OBJECT_TYPE_SAMPLER)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkDescriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkCommandPool, VK_OBJECT_TYPE_COMMAND_POOL)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkSurfaceKHR, VK_OBJECT_TYPE_SURFACE_KHR)
+
+    DEFINE_VK_OBJECT_TYPE_TRAIT(VkSwapchainKHR, VK_OBJECT_TYPE_SWAPCHAIN_KHR)
+
+#undef DEFINE_VK_OBJECT_TYPE_TRAIT
 
     /**
      * @brief Struct used to store vulkan extension functions, which are dynamically loaded
      */
-    struct ExtensionFunctions {
-            PFN_vkCreateDebugUtilsMessengerEXT pfnCreateDebugMessenger = nullptr;
-            PFN_vkDestroyDebugUtilsMessengerEXT pfnDestroyDebugMessenger = nullptr;
-            PFN_vkSetDebugUtilsObjectNameEXT pfnSetObjectName = nullptr;
-            PFN_vkSetDebugUtilsObjectTagEXT pfnSetObjectTag = nullptr;
-            PFN_vkCmdBeginDebugUtilsLabelEXT pfnCmdBeginLabel = nullptr;
-            PFN_vkCmdEndDebugUtilsLabelEXT pfnCmdEndLabel = nullptr;
-            PFN_vkCmdInsertDebugUtilsLabelEXT pfnCmdInsertLabel = nullptr;
-            PFN_vkQueueBeginDebugUtilsLabelEXT pfnQueueBeginLabel = nullptr;
-            PFN_vkQueueEndDebugUtilsLabelEXT pfnQueueEndLabel = nullptr;
-            PFN_vkCmdDrawMeshTasksEXT pfnCmdDrawMeshTasksEXT = nullptr;
-            PFN_vkCmdDrawMeshTasksIndirectEXT pfnCmdDrawMeshTasksIndirectEXT = nullptr;
-            PFN_vkCmdDrawMeshTasksIndirectCountEXT pfnCmdDrawMeshTasksIndirectCountEXT = nullptr;
-            PFN_vkGetCalibratedTimestampsEXT pfnGetCalibratedTimestampsEXT = nullptr;
-        };
+    struct ExtensionFunctions
+    {
+        PFN_vkCreateDebugUtilsMessengerEXT pfnCreateDebugMessenger = nullptr;
+        PFN_vkDestroyDebugUtilsMessengerEXT pfnDestroyDebugMessenger = nullptr;
+        PFN_vkSetDebugUtilsObjectNameEXT pfnSetObjectName = nullptr;
+        PFN_vkSetDebugUtilsObjectTagEXT pfnSetObjectTag = nullptr;
+        PFN_vkCmdBeginDebugUtilsLabelEXT pfnCmdBeginLabel = nullptr;
+        PFN_vkCmdEndDebugUtilsLabelEXT pfnCmdEndLabel = nullptr;
+        PFN_vkCmdInsertDebugUtilsLabelEXT pfnCmdInsertLabel = nullptr;
+        PFN_vkQueueBeginDebugUtilsLabelEXT pfnQueueBeginLabel = nullptr;
+        PFN_vkQueueEndDebugUtilsLabelEXT pfnQueueEndLabel = nullptr;
+        PFN_vkCmdDrawMeshTasksEXT pfnCmdDrawMeshTasksEXT = nullptr;
+        PFN_vkCmdDrawMeshTasksIndirectEXT pfnCmdDrawMeshTasksIndirectEXT = nullptr;
+        PFN_vkCmdDrawMeshTasksIndirectCountEXT pfnCmdDrawMeshTasksIndirectCountEXT = nullptr;
+        PFN_vkGetCalibratedTimestampsEXT pfnGetCalibratedTimestampsEXT = nullptr;
+    };
 
     class Context
     {
@@ -163,7 +190,7 @@ namespace vkvw
          *  @param handle Any handle of the Vulkan object you wish to name
          *  @param name Name you wish to give to the Vulkan object
          */
-        template<typename T>
+        template <typename T>
         void SetObjectName(T handle, std::string_view name) const
         {
             SetObjectName(reinterpret_cast<uint64_t>(handle), VulkanObjectTypeTraits<T>::value, name);
@@ -182,7 +209,7 @@ namespace vkvw
                           VkObjectType objectType,
                           uint64_t tag,
                           size_t tagSize,
-                          const void *tagData) const;
+                          const void* tagData) const;
 
         void UpdateSurfaceCaps();
 
@@ -192,11 +219,11 @@ namespace vkvw
         VkPhysicalDevice& PhysicalDevice() { return physicalDevice; }
         VkCommandPool& CommandPool() { return commandPool; }
         VmaAllocator& Allocator() { return allocator; }
-        VkQueue& GetGraphicsQueue() {return graphicsQueue;}
-        VkQueue& GetPresentQueue() {return presentQueue;}
+        VkQueue& GetGraphicsQueue() { return graphicsQueue; }
+        VkQueue& GetPresentQueue() { return presentQueue; }
         VkSurfaceKHR& GetSurface() { return surface; }
         ExtensionFunctions& GetExtensionFunctions() { return extFn; }
-        QueueFamilyIndices GetIndices() const {return indices;}
+        QueueFamilyIndices GetIndices() const { return indices; }
         const DeviceCapabilities& GetCapabilities() const { return capabilities; }
         uint32_t GetMinimalApiVersion() const { return VK_API_VERSION_1_3; }
 
@@ -263,7 +290,7 @@ namespace vkvw
             &VkPhysicalDeviceVulkan12Features::shaderSampledImageArrayNonUniformIndexing,
             &VkPhysicalDeviceVulkan12Features::shaderStorageImageArrayNonUniformIndexing,
             &VkPhysicalDeviceVulkan12Features::runtimeDescriptorArray,
-            &VkPhysicalDeviceVulkan12Features::descriptorBindingUpdateUnusedWhilePending ,
+            &VkPhysicalDeviceVulkan12Features::descriptorBindingUpdateUnusedWhilePending,
         };
 
         static constexpr std::array vulkanFeatures13{

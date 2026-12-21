@@ -74,14 +74,16 @@ namespace vkvw
         {
             const size_t idx = static_cast<size_t>(button);
             if (idx >= currentMouseButtons.size()) return false;
-            return justPressedMouseButtons.test(idx) || (currentMouseButtons.test(idx) && !previousMouseButtons.test(idx));
+            return justPressedMouseButtons.test(idx) || (
+                       currentMouseButtons.test(idx) && !previousMouseButtons.test(idx));
         }
 
         ENGINE_NODISCARD bool IsMouseButtonJustReleased(MouseButton button) const noexcept
         {
             const size_t idx = static_cast<size_t>(button);
             if (idx >= currentMouseButtons.size()) return false;
-            return justReleasedMouseButtons.test(idx) || (!currentMouseButtons.test(idx) && previousMouseButtons.test(idx));
+            return justReleasedMouseButtons.test(idx) || (
+                       !currentMouseButtons.test(idx) && previousMouseButtons.test(idx));
         }
 
         ENGINE_NODISCARD glm::vec2 GetMousePosition() const noexcept { return mousePosition; }

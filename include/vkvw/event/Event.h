@@ -12,12 +12,14 @@
 #include "../core/CoreDefines.h"
 #include "../core/Hash.h"
 
-namespace vkvw {
+namespace vkvw
+{
 
     using EventTypeID = uint32_t;
     using SubscriptionToken = uint64_t;
 
-    class Event {
+    class Event
+    {
     public:
         virtual ~Event() = default;
 
@@ -27,7 +29,7 @@ namespace vkvw {
         bool handled = false;
     };
 
-    #define EVENT_CLASS_TYPE(TypeName) \
+#define EVENT_CLASS_TYPE(TypeName) \
     static constexpr std::string_view GetStaticTypeName() noexcept { return #TypeName; } \
     static constexpr ::vkvw::EventTypeID GetStaticType() noexcept { return ::vkvw::Hash32(#TypeName); } \
     virtual ::vkvw::EventTypeID GetEventType() const noexcept override { return GetStaticType(); } \

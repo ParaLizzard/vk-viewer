@@ -59,12 +59,12 @@ namespace vkvw
 
         void PollEvents() { glfwPollEvents(); }
         void WaitEvents() { glfwWaitEvents(); }
-        ENGINE_NODISCARD bool ShouldClose() const {return glfwWindowShouldClose(window);}
+        ENGINE_NODISCARD bool ShouldClose() const { return glfwWindowShouldClose(window); }
         ENGINE_NODISCARD int GetWidth() const { return width; }
         ENGINE_NODISCARD int GetHeight() const { return height; }
 
     private:
-        int width,height;
+        int width, height;
         bool framebufferResized = false;
         GLFWwindow* window;
         EventDispatcher* eventDispatcher = nullptr;

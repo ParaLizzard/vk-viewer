@@ -11,18 +11,25 @@
 
 namespace vkvw
 {
-    enum class LoadOp  { Load = VK_ATTACHMENT_LOAD_OP_LOAD, Clear = VK_ATTACHMENT_LOAD_OP_CLEAR, DontCare = VK_ATTACHMENT_LOAD_OP_DONT_CARE };
+    enum class LoadOp
+    {
+        Load = VK_ATTACHMENT_LOAD_OP_LOAD, Clear = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        DontCare = VK_ATTACHMENT_LOAD_OP_DONT_CARE
+    };
+
     enum class StoreOp { Store = VK_ATTACHMENT_STORE_OP_STORE, DontCare = VK_ATTACHMENT_STORE_OP_DONT_CARE };
 
-    struct ColorAttachment {
+    struct ColorAttachment
+    {
         VkImageView view = VK_NULL_HANDLE;
         VkImageLayout layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         LoadOp loadOp = LoadOp::Clear;
         StoreOp storeOp = StoreOp::Store;
-        VkClearColorValue clearValue = {{ 0.0f, 0.0f, 0.0f, 1.0f }};
+        VkClearColorValue clearValue = { { 0.0f, 0.0f, 0.0f, 1.0f } };
     };
 
-    struct DepthAttachment {
+    struct DepthAttachment
+    {
         VkImageView view = VK_NULL_HANDLE;
         VkImageLayout layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
         LoadOp loadOp = LoadOp::Clear;
@@ -30,7 +37,8 @@ namespace vkvw
         VkClearDepthStencilValue clearValue = { 1.0f, 0 };
     };
 
-    class ICommandEncoder {
+    class ICommandEncoder
+    {
     public:
         virtual ~ICommandEncoder() = default;
 
@@ -47,16 +55,21 @@ namespace vkvw
 
         // Pipeline & resource binding
         virtual void BindPipeline(const Pipeline& pipeline) = 0;
-        virtual void BindVertexBuffers(uint32_t firstBinding, std::span<const VkBuffer> buffers, std::span<const VkDeviceSize> offsets) = 0;
+        virtual void BindVertexBuffers(uint32_t firstBinding, std::span<const VkBuffer> buffers,
+                                       std::span<const VkDeviceSize> offsets) = 0;
         virtual void BindIndexBuffer(VkBuffer buffer, VkDeviceSize offset, VkIndexType indexType) = 0;
-        virtual void PushConstantsRaw(VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset, uint32_t size, const void* data) = 0;
+        virtual void PushConstantsRaw(VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset,
+                                      uint32_t size, const void* data) = 0;
 
         // Draw & Compute
-        virtual void Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance) = 0;
-        virtual void DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance) = 0;
+        virtual void Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
+                          uint32_t firstInstance) = 0;
+        virtual void DrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset,
+                                 uint32_t firstInstance) = 0;
         virtual void DrawIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount, uint32_t stride) = 0;
         virtual void DrawIndexedIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount, uint32_t stride) = 0;
-        virtual void DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer, VkDeviceSize countOffset, uint32_t maxDrawCount, uint32_t stride) = 0;
+        virtual void DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer,
+                                              VkDeviceSize countOffset, uint32_t maxDrawCount, uint32_t stride) = 0;
         virtual void Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) = 0;
 
         // Synchronization

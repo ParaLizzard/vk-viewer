@@ -9,7 +9,7 @@
 #include "CoreDefines.h"
 
 #ifndef NDEBUG
-    #define ENGINE_ASSERT(Condition, Fmt, ...) \
+#define ENGINE_ASSERT(Condition, Fmt, ...) \
     do { \
     if (!(Condition)) { \
     LOG_FATAL("Assert", "Assertion failed: ({}) in {}:{} - " Fmt, #Condition, __FILE__, __LINE__ __VA_OPT__(,) __VA_ARGS__); \
@@ -17,7 +17,7 @@
     } \
     } while (false)
 #else
-    #define ENGINE_ASSERT(Condition, Fmt, ...) do { (void)(Condition); } while(false)
+#define ENGINE_ASSERT(Condition, Fmt, ...) do { (void)(Condition); } while(false)
 #endif
 
 #define ENGINE_VERIFY(Condition, Fmt, ...) \

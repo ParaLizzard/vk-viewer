@@ -58,7 +58,8 @@ namespace vkvw
     /**
      * @brief Describes a single shader stage
      */
-    struct ShaderStageDesc {
+    struct ShaderStageDesc
+    {
         VkShaderStageFlagBits stage = VK_SHADER_STAGE_VERTEX_BIT;
         std::string path;
         std::string entryPoint = "main";
@@ -67,7 +68,8 @@ namespace vkvw
     /**
      * @brief Describes a single shader stage
      */
-    struct SpecializationConstant {
+    struct SpecializationConstant
+    {
         uint32_t id = 0;
         uint64_t rawValue = 0;
         uint32_t size = sizeof(uint32_t);
@@ -76,13 +78,16 @@ namespace vkvw
 
         // bool is only 1 byte thus 4 byte VkBool32 is needed
         constexpr SpecializationConstant(uint32_t id, bool val) noexcept
-            : id(id), rawValue(val ? VK_TRUE : VK_FALSE), size(sizeof(VkBool32)) {}
+            : id(id), rawValue(val ? VK_TRUE : VK_FALSE), size(sizeof(VkBool32))
+        {
+        }
 
         // Ensures that the type is trivial(no constructor), not bool and smaller than 64bit (so it fits in rawValue)
-        template<typename T>
-        requires (std::is_trivially_copyable_v<T> && !std::is_same_v<T, bool> && sizeof(T) <= sizeof(uint64_t))
+        template <typename T>
+            requires (std::is_trivially_copyable_v<T> && !std::is_same_v<T, bool> && sizeof(T) <= sizeof(uint64_t))
         SpecializationConstant(uint32_t id, const T& val) noexcept
-            : id(id), size(sizeof(T)) {
+            : id(id), size(sizeof(T))
+        {
             std::memcpy(&rawValue, &val, sizeof(T));
         }
     };
@@ -90,7 +95,8 @@ namespace vkvw
     /**
      * @brief Describes a full Graphics pipeline for its creation
      */
-    struct GraphicsPipelineDesc {
+    struct GraphicsPipelineDesc
+    {
         std::string debugName;
         std::vector<ShaderStageDesc> shaderStages;
         std::vector<SpecializationConstant> specializationConstants;
@@ -114,7 +120,8 @@ namespace vkvw
     /**
      * @brief Describes a full Compute pipeline for its creation
      */
-    struct ComputePipelineDesc {
+    struct ComputePipelineDesc
+    {
         std::string debugName;
         std::string computeShaderPath;
         std::vector<SpecializationConstant> specializationConstants;

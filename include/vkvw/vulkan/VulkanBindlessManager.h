@@ -14,22 +14,24 @@
 
 #include "vkvw/core/CoreDefines.h"
 
-namespace vkvw {
-
+namespace vkvw
+{
     class Context;
     class Image;
     class Sampler;
 
     inline constexpr uint32_t InvalidBindlessIndex = 0;
 
-    struct BindlessConfig {
+    struct BindlessConfig
+    {
         uint32_t maxSampledImages = 16384;
         uint32_t maxStorageImages = 4096;
         uint32_t maxAccelerationStructures = 256;
         uint32_t framesInFlight = 2;
     };
 
-    class BindlessManager {
+    class BindlessManager
+    {
     public:
         BindlessManager(Context& context, Sampler& samplers, const BindlessConfig& config = {});
         ~BindlessManager();
@@ -56,7 +58,8 @@ namespace vkvw {
 
 
         ENGINE_NODISCARD uint32_t RegisterSampledImageView(VkImageView view,
-                                                           VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                                                           VkImageLayout layout =
+                                                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
         /**
        *  @brief Registers single storage image to bindless descriptor set
@@ -106,7 +109,8 @@ namespace vkvw {
          *  Slot 0 is permanently reserved as InvalidBindlessIndex
          *  Valid allocations start at index 0
          */
-        struct SlotPool {
+        struct SlotPool
+        {
             uint32_t capacity = 0;
             uint32_t nextFresh = 1;
             std::vector<uint32_t> freeList;
@@ -136,5 +140,4 @@ namespace vkvw {
         SlotPool storageImagePool;
         SlotPool accelStructPool;
     };
-
 } // namespace vkvw

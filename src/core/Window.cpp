@@ -16,7 +16,9 @@
 
 namespace vkvw
 {
-    Window::Window(int width, int height) : width(width), height(height)
+    Window::Window(int width, int height)
+        : width(width),
+          height(height)
     {
         glfwInitVulkanLoader(vkGetInstanceProcAddr);
 
@@ -32,8 +34,7 @@ namespace vkvw
             self->width = w;
             self->height = h;
             self->framebufferResized = true;
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<WindowResizeEvent>(
                     static_cast<uint32_t>(w), static_cast<uint32_t>(h));
             }
@@ -42,32 +43,28 @@ namespace vkvw
         glfwSetWindowFocusCallback(window, [](GLFWwindow* wnd, int focused) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
             if (focused == GLFW_TRUE) self->firstCursor = true;
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<WindowFocusEvent>(focused == GLFW_TRUE);
             }
         });
 
         glfwSetWindowIconifyCallback(window, [](GLFWwindow* wnd, int iconified) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<WindowIconifyEvent>(iconified == GLFW_TRUE);
             }
         });
 
         glfwSetWindowContentScaleCallback(window, [](GLFWwindow* wnd, float xscale, float yscale) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<WindowContentScaleEvent>(xscale, yscale);
             }
         });
 
         glfwSetWindowCloseCallback(window, [](GLFWwindow* wnd) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<WindowCloseEvent>();
             }
         });
@@ -78,8 +75,7 @@ namespace vkvw
 
             std::vector<std::string_view> views;
             views.reserve(static_cast<size_t>(pathCount));
-            for (int i = 0; i < pathCount; ++i)
-            {
+            for (int i = 0; i < pathCount; ++i) {
                 views.emplace_back(paths[i]);
             }
             self->eventDispatcher->Emit<WindowDropFilesEvent>(views);
@@ -90,24 +86,18 @@ namespace vkvw
             if (!self->eventDispatcher || key < 0) return;
 
             const auto keyCode = static_cast<KeyCode>(key);
-            if (action == GLFW_PRESS)
-            {
+            if (action == GLFW_PRESS) {
                 self->eventDispatcher->Emit<KeyPressedEvent>(keyCode, false);
-            }
-            else if (action == GLFW_REPEAT)
-            {
+            } else if (action == GLFW_REPEAT) {
                 self->eventDispatcher->Emit<KeyPressedEvent>(keyCode, true);
-            }
-            else if (action == GLFW_RELEASE)
-            {
+            } else if (action == GLFW_RELEASE) {
                 self->eventDispatcher->Emit<KeyReleasedEvent>(keyCode);
             }
         });
 
         glfwSetCharCallback(window, [](GLFWwindow* wnd, unsigned int codepoint) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<KeyTypedEvent>(static_cast<uint32_t>(codepoint));
             }
         });
@@ -117,20 +107,16 @@ namespace vkvw
             if (!self->eventDispatcher || button < 0 || button >= static_cast<int>(MouseButton::Count)) return;
 
             const auto btn = static_cast<MouseButton>(button);
-            if (action == GLFW_PRESS)
-            {
+            if (action == GLFW_PRESS) {
                 self->eventDispatcher->Emit<MouseButtonPressedEvent>(btn);
-            }
-            else if (action == GLFW_RELEASE)
-            {
+            } else if (action == GLFW_RELEASE) {
                 self->eventDispatcher->Emit<MouseButtonReleasedEvent>(btn);
             }
         });
 
         glfwSetCursorPosCallback(window, [](GLFWwindow* wnd, double xpos, double ypos) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->firstCursor)
-            {
+            if (self->firstCursor) {
                 self->lastCursorX = xpos;
                 self->lastCursorY = ypos;
                 self->firstCursor = false;
@@ -141,12 +127,10 @@ namespace vkvw
             self->lastCursorX = xpos;
             self->lastCursorY = ypos;
 
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<MouseMovedEvent>(
                     static_cast<float>(xpos), static_cast<float>(ypos));
-                if (dx != 0.0f || dy != 0.0f)
-                {
+                if (dx != 0.0f || dy != 0.0f) {
                     self->eventDispatcher->Emit<MouseRawDeltaEvent>(dx, dy);
                 }
             }
@@ -154,8 +138,7 @@ namespace vkvw
 
         glfwSetScrollCallback(window, [](GLFWwindow* wnd, double xoffset, double yoffset) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<MouseScrolledEvent>(
                     static_cast<float>(xoffset), static_cast<float>(yoffset));
             }
@@ -163,8 +146,7 @@ namespace vkvw
 
         glfwSetCursorEnterCallback(window, [](GLFWwindow* wnd, int entered) {
             auto* self = static_cast<Window*>(glfwGetWindowUserPointer(wnd));
-            if (self->eventDispatcher)
-            {
+            if (self->eventDispatcher) {
                 self->eventDispatcher->Emit<MouseEnterEvent>(entered == GLFW_TRUE);
             }
         });
@@ -172,8 +154,7 @@ namespace vkvw
 
     Window::~Window()
     {
-        if (window != nullptr)
-        {
+        if (window != nullptr) {
             glfwDestroyWindow(window);
         }
         glfwTerminate();
@@ -197,12 +178,9 @@ namespace vkvw
     void Window::SetCursorMode(bool locked)
     {
         glfwSetInputMode(window, GLFW_CURSOR, locked ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
-        if (locked && glfwRawMouseMotionSupported())
-        {
+        if (locked && glfwRawMouseMotionSupported()) {
             glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
-        }
-        else
-        {
+        } else {
             glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
         }
         firstCursor = true;

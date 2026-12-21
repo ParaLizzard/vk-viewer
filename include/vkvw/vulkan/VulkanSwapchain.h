@@ -32,9 +32,9 @@ namespace vkvw
         static constexpr VkPresentModeKHR CURRENT_PRESENT_MODE = VK_PRESENT_MODE_MAILBOX_KHR;
 
         // Getters
-        Image& GetCurrentImage() {return images[imageIndex];}
-        ENGINE_NODISCARD uint32_t GetFrameIndex() const {return frameIndex;}
-        ENGINE_NODISCARD uint32_t GetImageIndex() const {return imageIndex;}
+        Image& GetCurrentImage() { return images[imageIndex]; }
+        ENGINE_NODISCARD uint32_t GetFrameIndex() const { return frameIndex; }
+        ENGINE_NODISCARD uint32_t GetImageIndex() const { return imageIndex; }
         ENGINE_NODISCARD VkSemaphore GetImageAvailableSemaphore() const { return imageAvailableSemaphore[frameIndex]; }
         ENGINE_NODISCARD VkSemaphore GetRenderFinishedSemaphore() const { return renderFinishedSemaphore[imageIndex]; }
         ENGINE_NODISCARD VkFence GetInFlightFence() const { return fences[frameIndex]; }

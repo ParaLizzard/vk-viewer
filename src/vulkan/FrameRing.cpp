@@ -10,18 +10,19 @@
 namespace vkvw
 {
     FrameRing::FrameRing(Context& context, BindlessManager& bindless, VkDeviceSize perFrameUploadBytes)
-    : context(context), bindless(bindless)
+        : context(context),
+          bindless(bindless)
     {
         BufferDesc desc{};
         desc.debugName = "FrameRingUploadBuffer";
         desc.memoryUsage = MemoryUsage::CPU_TO_GPU;
         desc.size = perFrameUploadBytes * FRAMES_IN_FLIGHT;
-        desc.usage = BufferUsage::STORAGE | BufferUsage::UNIFORM | BufferUsage::VERTEX | BufferUsage::INDEX | BufferUsage::STAGING;
+        desc.usage = BufferUsage::STORAGE | BufferUsage::UNIFORM | BufferUsage::VERTEX | BufferUsage::INDEX |
+                     BufferUsage::STAGING;
 
         ringUploadBuffer = std::make_unique<Buffer>(context, desc);
 
-        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i)
-        {
+        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i) {
             auto& slot = slots[i];
             slot.frameIndex = i;
 
@@ -46,7 +47,7 @@ namespace vkvw
                 *ringUploadBuffer,
                 i * perFrameUploadBytes,
                 perFrameUploadBytes
-            );
+                );
         }
 
         encoder = std::make_unique<VulkanCommandEncoder>(context, bindless);
@@ -58,10 +59,8 @@ namespace vkvw
 
         FlushAllDeletions();
 
-        for (auto& slot : slots)
-        {
-            if (slot.commandPool != VK_NULL_HANDLE)
-            {
+        for (auto& slot : slots) {
+            if (slot.commandPool != VK_NULL_HANDLE) {
                 vkDestroyCommandPool(context.Device(), slot.commandPool, nullptr);
                 slot.commandPool = VK_NULL_HANDLE;
                 slot.commandBuffer = VK_NULL_HANDLE;
@@ -104,12 +103,12 @@ namespace vkvw
     bool FrameRing::EndFrame(SwapChain& swapchain)
     {
         encoder->ImageBarrier(
-           swapchain.GetCurrentImage().GetHandle(),
-           VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-           VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-           VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-           VK_PIPELINE_STAGE_2_NONE, 0,
-           VK_IMAGE_ASPECT_COLOR_BIT);
+            swapchain.GetCurrentImage().GetHandle(),
+            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+            VK_PIPELINE_STAGE_2_NONE, 0,
+            VK_IMAGE_ASPECT_COLOR_BIT);
 
         auto& slot = slots[currentFrame];
         ENGINE_VERIFY(vkEndCommandBuffer(slot.commandBuffer) == VK_SUCCESS,
@@ -138,8 +137,9 @@ namespace vkvw
         submitInfo.signalSemaphoreInfoCount = 1;
         submitInfo.pSignalSemaphoreInfos = &signalSemaphoreInfo;
 
-        ENGINE_VERIFY(vkQueueSubmit2(context.GetGraphicsQueue(), 1, &submitInfo, swapchain.GetInFlightFence()) == VK_SUCCESS,
-                      "Failed to submit frame command buffer");
+        ENGINE_VERIFY(
+            vkQueueSubmit2(context.GetGraphicsQueue(), 1, &submitInfo, swapchain.GetInFlightFence()) == VK_SUCCESS,
+            "Failed to submit frame command buffer");
 
         return swapchain.PresentFrame();
     }
@@ -152,8 +152,7 @@ namespace vkvw
 
     void FrameRing::FlushAllDeletions()
     {
-        for (auto& slot:slots)
-        {
+        for (auto& slot : slots) {
             slot.FlushDeletions();
         }
     }

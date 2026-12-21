@@ -7,11 +7,13 @@
 #pragma once
 #include "Event.h"
 
-namespace vkvw {
+namespace vkvw
+{
     /**
      *  @brief Shaders have been scheduled to reload
      */
-    class ShaderReloadEvent : public Event {
+    class ShaderReloadEvent : public Event
+    {
     public:
         ShaderReloadEvent() = default;
 
@@ -21,7 +23,8 @@ namespace vkvw {
     /**
      *  @brief Plugins have been scheduled to reload
      */
-    class PluginReloadEvent : public Event {
+    class PluginReloadEvent : public Event
+    {
     public:
         PluginReloadEvent() = default;
 

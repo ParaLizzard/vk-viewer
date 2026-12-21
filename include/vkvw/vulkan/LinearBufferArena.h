@@ -13,19 +13,21 @@
 
 #include "../core/Assert.h"
 
-namespace vkvw {
-
+namespace vkvw
+{
     /**
      * @brief Represents sub-allocated region inside a buffer
      */
-    struct Slice {
+    struct Slice
+    {
         VkDeviceSize offset = 0;
         VkDeviceSize size = 0;
         void* ptr = nullptr;
         VkDeviceAddress gpuAddress = 0;
     };
 
-    class LinearBufferArena {
+    class LinearBufferArena
+    {
     public:
         /**
          * @brief Constructs a linear arena over a subrange of an existing buffer
@@ -35,7 +37,9 @@ namespace vkvw {
          * @param capacity Maximum size available for allocation within this arena
          */
         LinearBufferArena(Buffer& buffer, VkDeviceSize startOffset, VkDeviceSize capacity)
-            : buffer(buffer), baseOffset(startOffset), capacity(capacity) {}
+            : buffer(buffer), baseOffset(startOffset), capacity(capacity)
+        {
+        }
 
         void Reset() noexcept { cursor = 0; }
 
@@ -46,7 +50,8 @@ namespace vkvw {
          *  @param alignment Alignment size to align cursor
          *  @return Returns struct with allocation parameters
          */
-        Slice Allocate(VkDeviceSize allocSize, VkDeviceSize alignment = 16) {
+        Slice Allocate(VkDeviceSize allocSize, VkDeviceSize alignment = 16)
+        {
             const VkDeviceSize alignedCursor = AlignUp(cursor, alignment);
             ENGINE_VERIFY(alignedCursor <= capacity && allocSize <= capacity - alignedCursor,
                           "LinearBufferArena out of space (requested={}, offset={}, capacity={})",
@@ -76,7 +81,8 @@ namespace vkvw {
          * @return slice pointing to the written data
          */
         template <typename T>
-        Slice Write(const T& value, VkDeviceSize alignment = alignof(T)) {
+        Slice Write(const T& value, VkDeviceSize alignment = alignof(T))
+        {
             Slice s = Allocate(sizeof(T), std::max<VkDeviceSize>(alignment, 16));
             std::memcpy(s.ptr, &value, sizeof(T));
             return s;
@@ -88,5 +94,4 @@ namespace vkvw {
         VkDeviceSize capacity = 0;
         VkDeviceSize cursor = 0;
     };
-
 } // namespace vkvw

@@ -16,28 +16,37 @@
 #include <atomic>
 #include <utility>
 
-namespace vkvw {
+namespace vkvw
+{
 
     class EventDispatcher;
 
-    class ScopedSubscription {
+    class ScopedSubscription
+    {
     public:
         ScopedSubscription() = default;
+
         ScopedSubscription(EventDispatcher& dispatcher, SubscriptionToken token)
-            : dispatcher(&dispatcher), token(token) {}
+            : dispatcher(&dispatcher),
+              token(token)
+        {
+        }
 
         ~ScopedSubscription();
-        
+
         ENGINE_NON_COPYABLE(ScopedSubscription);
 
         ScopedSubscription(ScopedSubscription&& other) noexcept
-            : dispatcher(other.dispatcher), token(other.token) {
+            : dispatcher(other.dispatcher),
+              token(other.token)
+        {
             other.dispatcher = nullptr;
             other.token = 0;
         }
 
         // Resets if moved
-        ScopedSubscription& operator=(ScopedSubscription&& other) noexcept {
+        ScopedSubscription& operator=(ScopedSubscription&& other) noexcept
+        {
             if (this != &other) {
                 Reset();
                 dispatcher = other.dispatcher;
@@ -62,15 +71,17 @@ namespace vkvw {
         SubscriptionToken token = 0;
     };
 
-    class EventDispatcher {
+    class EventDispatcher
+    {
     public:
         EventDispatcher() = default;
 
         using EventCallbackFn = std::function<void(Event&)>;
 
         // Subscribes the callback to event dispatcher
-        template<typename T, typename F>
-        SubscriptionToken Subscribe(F&& callback) {
+        template <typename T, typename F>
+        SubscriptionToken Subscribe(F&& callback)
+        {
             static_assert(std::is_base_of_v<Event, T>, "T must derive from Event");
             EventTypeID typeId = T::GetStaticType();
             SubscriptionToken token = nextToken.fetch_add(1, std::memory_order_relaxed);
@@ -88,14 +99,16 @@ namespace vkvw {
             return token;
         }
 
-        template<typename T, typename F>
-        ScopedSubscription SubscribeScoped(F&& callback) {
+        template <typename T, typename F>
+        ScopedSubscription SubscribeScoped(F&& callback)
+        {
             SubscriptionToken token = Subscribe<T>(std::forward<F>(callback));
-            return {*this, token};
+            return { *this, token };
         }
 
         // Unsubscribes the callback from the event dispatcher
-        void Unsubscribe(SubscriptionToken token) {
+        void Unsubscribe(SubscriptionToken token)
+        {
             if (token == 0) return;
 
             std::unique_lock<std::shared_mutex> lock(listenersMutex);
@@ -116,7 +129,8 @@ namespace vkvw {
         }
 
         // Synchronous event dispatch
-        void PostEvent(Event& event) {
+        void PostEvent(Event& event)
+        {
             EventTypeID typeId = event.GetEventType();
 
             std::vector<EventCallbackFn> callbacksToInvoke;
@@ -139,13 +153,15 @@ namespace vkvw {
         }
 
         // Thread-safe event dispatch
-        void PostEventThreadSafe(std::unique_ptr<Event> event) {
+        void PostEventThreadSafe(std::unique_ptr<Event> event)
+        {
             std::lock_guard<std::mutex> lock(queueMutex);
             eventQueue.push_back(std::move(event));
         }
 
         // Drains all thread-safe queued events
-        void DispatchQueuedEvents() {
+        void DispatchQueuedEvents()
+        {
             std::vector<std::unique_ptr<Event>> localQueue;
             {
                 std::lock_guard<std::mutex> lock(queueMutex);
@@ -156,8 +172,9 @@ namespace vkvw {
             }
         }
 
-        template<typename T, typename... Args>
-        bool Emit(Args&&... args) {
+        template <typename T, typename... Args>
+        bool Emit(Args&&... args)
+        {
             static_assert(std::is_base_of_v<Event, T>, "T must derive from Event");
             T event(std::forward<Args>(args)...);
             PostEvent(event);
@@ -165,22 +182,22 @@ namespace vkvw {
         }
 
     private:
-
-
         std::unordered_map<EventTypeID, std::vector<std::pair<SubscriptionToken, EventCallbackFn>>> listeners;
         std::unordered_map<SubscriptionToken, EventTypeID> tokenToType;
         mutable std::shared_mutex listenersMutex;
 
         std::vector<std::unique_ptr<Event>> eventQueue;
         std::mutex queueMutex;
-        std::atomic<SubscriptionToken> nextToken{1};
+        std::atomic<SubscriptionToken> nextToken{ 1 };
     };
 
-    inline ScopedSubscription::~ScopedSubscription() {
+    inline ScopedSubscription::~ScopedSubscription()
+    {
         Reset();
     }
 
-    inline void ScopedSubscription::Reset() {
+    inline void ScopedSubscription::Reset()
+    {
         if (dispatcher && token != 0) {
             dispatcher->Unsubscribe(token);
             dispatcher = nullptr;

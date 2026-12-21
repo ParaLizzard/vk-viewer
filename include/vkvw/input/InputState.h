@@ -23,8 +23,8 @@ namespace vkvw
         float mouseY = 0.0f;
         float mouseDeltaX = 0.0f;
         float mouseDeltaY = 0.0f;
-        bool  firstMouse = true;
-        bool  hasFocus = true;
+        bool firstMouse = true;
+        bool hasFocus = true;
 
         bool IsKeyDown(KeyCode key) const noexcept
         {

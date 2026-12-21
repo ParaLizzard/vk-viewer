@@ -12,7 +12,8 @@
 #include "../core/CoreDefines.h"
 #include "Context.h"
 
-namespace vkvw {
+namespace vkvw
+{
     /**
      * @brief Specifies how is going to be the buffer used
      */
@@ -22,16 +23,19 @@ namespace vkvw {
         INDEX = VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
         UNIFORM = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
         STORAGE = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-        INDIRECT = VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+        INDIRECT = VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
         STAGING = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         TRANSFER_DST = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
     };
+
     ENGINE_ENUM_CLASS_FLAGS(BufferUsage)
 
     /**
      * @brief Specifies memory usage type
      */
-    enum class MemoryUsage {
+    enum class MemoryUsage
+    {
         GPU_ONLY,
         CPU_TO_GPU,
         GPU_TO_CPU
@@ -40,7 +44,8 @@ namespace vkvw {
     /**
     * @brief Describes the created buffer
     */
-    struct BufferDesc {
+    struct BufferDesc
+    {
         std::string_view debugName;
         VkDeviceSize size = 0;
         VkDeviceSize minAlignment = 0;
@@ -48,7 +53,8 @@ namespace vkvw {
         MemoryUsage memoryUsage = MemoryUsage::GPU_ONLY;
     };
 
-    class Buffer {
+    class Buffer
+    {
     public:
         Buffer(Context& device, const BufferDesc& desc);
         ~Buffer();
@@ -80,7 +86,8 @@ namespace vkvw {
         void Flush(VkDeviceSize size = VK_WHOLE_SIZE, VkDeviceSize offset = 0);
         void Invalidate(VkDeviceSize invSize, VkDeviceSize offset);
 
-        VkDescriptorBufferInfo GetDescriptorInfo(VkDeviceSize offset = 0, VkDeviceSize range = VK_WHOLE_SIZE) const noexcept;
+        VkDescriptorBufferInfo GetDescriptorInfo(VkDeviceSize offset = 0,
+                                                 VkDeviceSize range = VK_WHOLE_SIZE) const noexcept;
 
         ENGINE_NODISCARD VkBuffer GetHandle() const noexcept { return buffer; }
         ENGINE_NODISCARD VkDeviceSize GetSize() const noexcept { return size; }

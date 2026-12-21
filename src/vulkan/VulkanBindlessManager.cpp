@@ -14,7 +14,7 @@
 namespace vkvw
 {
     BindlessManager::BindlessManager(Context& context, Sampler& samplers, const BindlessConfig& config)
-    :context(context), config(config)
+        : context(context), config(config)
     {
         auto& caps = context.GetCapabilities();
         bool hasRayQuery = caps.rayQuery;
@@ -22,24 +22,28 @@ namespace vkvw
         this->config.maxSampledImages = std::min(config.maxSampledImages, caps.maxDescriptorSetSampledImages);
         this->config.maxStorageImages = std::min(config.maxStorageImages, caps.maxDescriptorSetStorageImages);
         this->config.maxAccelerationStructures = context.GetCapabilities().rayQuery
-            ? std::min(config.maxAccelerationStructures, caps.maxDescriptorSetAccelerationStructures)
-            : 0;
+                                                     ? std::min(config.maxAccelerationStructures,
+                                                                caps.maxDescriptorSetAccelerationStructures)
+                                                     : 0;
 
         uint32_t samplerCount = samplers.GetImmutableSamplers().size();
 
         std::vector<VkDescriptorPoolSize> poolSizes = {
-            { VK_DESCRIPTOR_TYPE_SAMPLER, samplerCount },
-            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, this->config.maxSampledImages },
-            { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, this->config.maxStorageImages }
+            {VK_DESCRIPTOR_TYPE_SAMPLER, samplerCount},
+            {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, this->config.maxSampledImages},
+            {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, this->config.maxStorageImages}
         };
         if (hasRayQuery && this->config.maxAccelerationStructures > 0)
         {
-            poolSizes.push_back({ VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, this->config.maxAccelerationStructures });
+            poolSizes.push_back({
+                VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, this->config.maxAccelerationStructures
+            });
         }
 
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT | VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+        poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT |
+            VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
         poolInfo.maxSets = 1;
         poolInfo.poolSizeCount = poolSizes.size();
         poolInfo.pPoolSizes = poolSizes.data();
@@ -47,8 +51,8 @@ namespace vkvw
         VkResult res = vkCreateDescriptorPool(context.Device(), &poolInfo, nullptr, &descriptorPool);
         ENGINE_VERIFY(res == VK_SUCCESS, "Failed to create bindless descriptor pool");
 
-        std::array<VkDescriptorSetLayoutBinding,4> bindings{};
-        std::array<VkDescriptorBindingFlags,4> bindingFlags{};
+        std::array<VkDescriptorSetLayoutBinding, 4> bindings{};
+        std::array<VkDescriptorBindingFlags, 4> bindingFlags{};
         uint32_t bindingCount = 3;
 
         bindings[0].binding = 0;
@@ -115,7 +119,7 @@ namespace vkvw
         accelStructPool.Init(this->config.maxAccelerationStructures, this->config.framesInFlight);
 
         ImageDesc fallbackDesc{};
-        fallbackDesc.extent = { 1, 1, 1 };
+        fallbackDesc.extent = {1, 1, 1};
         fallbackDesc.viewType = VK_IMAGE_VIEW_TYPE_2D;
         fallbackDesc.imageType = VK_IMAGE_TYPE_2D;
         fallbackDesc.format = VK_FORMAT_R8G8B8A8_UNORM;
@@ -157,10 +161,12 @@ namespace vkvw
                 VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
                 fullRange);
 
-            VkClearColorValue magenta = { { 1.0f, 0.0f, 1.0f, 1.0f } };
-            VkClearColorValue black   = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-            vkCmdClearColorImage(cmd, fallbackSampledImage->GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &magenta, 1, &fullRange);
-            vkCmdClearColorImage(cmd, fallbackStorageImage->GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &fullRange);
+            VkClearColorValue magenta = {{1.0f, 0.0f, 1.0f, 1.0f}};
+            VkClearColorValue black = {{0.0f, 0.0f, 0.0f, 0.0f}};
+            vkCmdClearColorImage(cmd, fallbackSampledImage->GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &magenta,
+                                 1, &fullRange);
+            vkCmdClearColorImage(cmd, fallbackStorageImage->GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black,
+                                 1, &fullRange);
 
             Utils::TransitionLayout(
                 cmd, fallbackSampledImage->GetHandle(),
@@ -173,11 +179,13 @@ namespace vkvw
                 cmd, fallbackStorageImage->GetHandle(),
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
                 VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
                 fullRange);
         });
 
-        WriteImageDescriptor(1, InvalidBindlessIndex, fallbackSampledImage->GetView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        WriteImageDescriptor(1, InvalidBindlessIndex, fallbackSampledImage->GetView(),
+                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         WriteImageDescriptor(2, InvalidBindlessIndex, fallbackStorageImage->GetView(), VK_IMAGE_LAYOUT_GENERAL);
     }
 
@@ -204,13 +212,13 @@ namespace vkvw
         for (auto index : sampledImagePool.deferredFrees[currentFrameSlot])
         {
             WriteImageDescriptor(1, index, fallbackSampledImage->GetView(),
-                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
 
         for (auto index : storageImagePool.deferredFrees[currentFrameSlot])
         {
             WriteImageDescriptor(2, index, fallbackStorageImage->GetView(),
-                             VK_IMAGE_LAYOUT_GENERAL);
+                                 VK_IMAGE_LAYOUT_GENERAL);
         }
 
         sampledImagePool.FlushFrame(currentFrameSlot);
@@ -267,7 +275,8 @@ namespace vkvw
     void BindlessManager::UpdateSampledImage(uint32_t index, VkImageView view, VkImageLayout layout)
     {
         std::lock_guard<std::mutex> lock(stateMutex);
-        ENGINE_ASSERT(index > 0 && index < sampledImagePool.capacity /*&& isAllocated */, "Sampled image index in update is not valid");
+        ENGINE_ASSERT(index > 0 && index < sampledImagePool.capacity /*&& isAllocated */,
+                      "Sampled image index in update is not valid");
 
         WriteImageDescriptor(1, index, view, layout);
     }
@@ -275,7 +284,8 @@ namespace vkvw
     void BindlessManager::UpdateStorageImage(uint32_t index, VkImageView view, VkImageLayout layout)
     {
         std::lock_guard<std::mutex> lock(stateMutex);
-        ENGINE_ASSERT(index > 0 && index < storageImagePool.capacity /*&& isAllocated */, "Storage image index in update is not valid");
+        ENGINE_ASSERT(index > 0 && index < storageImagePool.capacity /*&& isAllocated */,
+                      "Storage image index in update is not valid");
 
         WriteImageDescriptor(2, index, view, layout);
     }
@@ -338,7 +348,7 @@ namespace vkvw
 
     void BindlessManager::Bind(VkCommandBuffer cmd, VkPipelineBindPoint bindPoint, VkPipelineLayout layout)
     {
-        vkCmdBindDescriptorSets(cmd, bindPoint,layout, 0,1, &descriptorSet, 0, nullptr);
+        vkCmdBindDescriptorSets(cmd, bindPoint, layout, 0, 1, &descriptorSet, 0, nullptr);
     }
 
     void BindlessManager::SlotPool::Init(uint32_t maxCount, uint32_t framesInFlight)
@@ -365,7 +375,9 @@ namespace vkvw
 
     void BindlessManager::SlotPool::DeferFree(uint32_t index, uint32_t frameSlot)
     {
-        ENGINE_ASSERT(std::find(deferredFrees[frameSlot].begin(), deferredFrees[frameSlot].end(), index) == deferredFrees[frameSlot].end(), "Resource has been double freed!");
+        ENGINE_ASSERT(
+            std::find(deferredFrees[frameSlot].begin(), deferredFrees[frameSlot].end(), index) == deferredFrees[
+                frameSlot].end(), "Resource has been double freed!");
 
         deferredFrees[frameSlot].push_back(index);
     }

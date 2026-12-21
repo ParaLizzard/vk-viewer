@@ -19,9 +19,18 @@ namespace vkvw
 
         ENGINE_NODISCARD virtual std::string_view GetName() const = 0;
 
-        virtual void OnAttach(ViewerContext& ctx) {}
-        virtual void OnResize(ViewerContext& ctx, VkExtent2D newExtent) {}
+        virtual void OnAttach(ViewerContext& ctx)
+        {
+        }
+
+        virtual void OnResize(ViewerContext& ctx, VkExtent2D newExtent)
+        {
+        }
+
         virtual void Execute(ICommandEncoder& cmd, ViewerContext& ctx) = 0;
-        virtual void OnDetach() {}
+
+        virtual void OnDetach()
+        {
+        }
     };
 }

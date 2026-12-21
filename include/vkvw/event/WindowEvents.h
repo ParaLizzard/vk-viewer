@@ -11,13 +11,20 @@
 #include <vector>
 #include <string>
 
-namespace vkvw {
+namespace vkvw
+{
     /**
      *  @brief Window has been resized
      */
-    class WindowResizeEvent : public Event {
+    class WindowResizeEvent : public Event
+    {
     public:
-        WindowResizeEvent(uint32_t width, uint32_t height) : width(width), height(height) {}
+        WindowResizeEvent(uint32_t width, uint32_t height)
+            : width(width),
+              height(height)
+        {
+        }
+
         ENGINE_NODISCARD uint32_t GetWidth() const noexcept { return width; }
         ENGINE_NODISCARD uint32_t GetHeight() const noexcept { return height; }
 
@@ -30,9 +37,15 @@ namespace vkvw {
     /**
      *  @brief Window scale has been changed
      */
-    class WindowContentScaleEvent : public Event {
+    class WindowContentScaleEvent : public Event
+    {
     public:
-        WindowContentScaleEvent(float scaleX, float scaleY) : scaleX(scaleX), scaleY(scaleY) {}
+        WindowContentScaleEvent(float scaleX, float scaleY)
+            : scaleX(scaleX),
+              scaleY(scaleY)
+        {
+        }
+
         ENGINE_NODISCARD float GetScaleX() const noexcept { return scaleX; }
         ENGINE_NODISCARD float GetScaleY() const noexcept { return scaleY; }
 
@@ -48,11 +61,15 @@ namespace vkvw {
     class WindowFocusEvent : public Event
     {
     public:
-        explicit WindowFocusEvent(bool isFocused) : isFocused(isFocused) {}
+        explicit WindowFocusEvent(bool isFocused)
+            : isFocused(isFocused)
+        {
+        }
 
         ENGINE_NODISCARD bool IsFocused() const noexcept { return isFocused; }
 
         EVENT_CLASS_TYPE(WindowFocused)
+
     private:
         bool isFocused;
     };
@@ -63,11 +80,15 @@ namespace vkvw {
     class WindowIconifyEvent : public Event
     {
     public:
-        explicit WindowIconifyEvent(bool isIconified) : isIconified(isIconified) {}
+        explicit WindowIconifyEvent(bool isIconified)
+            : isIconified(isIconified)
+        {
+        }
 
         ENGINE_NODISCARD bool IsIconified() const noexcept { return isIconified; }
 
         EVENT_CLASS_TYPE(WindowIconify)
+
     private:
         bool isIconified;
     };
@@ -75,7 +96,8 @@ namespace vkvw {
     /**
      *  @brief Window has been closed
      */
-    class WindowCloseEvent : public Event {
+    class WindowCloseEvent : public Event
+    {
     public:
         WindowCloseEvent() = default;
 
@@ -85,9 +107,14 @@ namespace vkvw {
     /**
      *  @brief Files have been dropped over window area
      */
-    class WindowDropFilesEvent : public Event {
+    class WindowDropFilesEvent : public Event
+    {
     public:
-        explicit WindowDropFilesEvent(std::span<const std::string_view> paths) : filePaths(paths) {}
+        explicit WindowDropFilesEvent(std::span<const std::string_view> paths)
+            : filePaths(paths)
+        {
+        }
+
         ENGINE_NODISCARD std::span<const std::string_view> GetFiles() const noexcept { return filePaths; }
 
         EVENT_CLASS_TYPE(WindowDropFiles)
