@@ -60,6 +60,10 @@ target_link_libraries(vkvw
         glfw
 )
 
+if(MSVC)
+    target_compile_options(vkvw PUBLIC /Zc:preprocessor)
+endif()
+
 # Demo executable
 add_executable(vk_viewer
         src/main.cpp
