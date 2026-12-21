@@ -7,6 +7,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+env:
+  VULKAN_SDK_VERSION: 1.4.350.0
+  VULKAN_SDK_DIR: C:\VulkanSDK\1.4.350.0
+
 jobs:
   build:
     name: Windows (${{ matrix.build_type }})
@@ -25,14 +29,53 @@ jobs:
         with:
           cmake-version: '4.x'
 
-      - name: Install Vulkan SDK
-        uses: humbletim/install-vulkan-sdk@v1.2
+      - name: Cache Vulkan SDK
+        id: cache-vulkan
+        uses: actions/cache@v4
         with:
-          version: '1.4.350.0'
-          cache: true
+          path: ${{ env.VULKAN_SDK_DIR }}
+          key: vulkan-sdk-windows-${{ env.VULKAN_SDK_VERSION }}-glm-vma
+
+      - name: Install Vulkan SDK
+        if: steps.cache-vulkan.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $url = "https://sdk.lunarg.com/sdk/download/$env:VULKAN_SDK_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_SDK_VERSION.exe"
+          $installer = "$env:RUNNER_TEMP\vulkansdk-installer.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $installArgs = @(
+            "--root", $env:VULKAN_SDK_DIR,
+            "--accept-licenses",
+            "--default-answer",
+            "--confirm-command", "install",
+            "com.lunarg.vulkan.glm",
+            "com.lunarg.vulkan.vma"
+          )
+          $proc = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            throw "Vulkan SDK installer failed with exit code $($proc.ExitCode)"
+          }
+          Remove-Item $installer -Force
+
+      - name: Setup Vulkan SDK environment
+        shell: pwsh
+        run: |
+          $required = @(
+            "$env:VULKAN_SDK_DIR\Include\vulkan\vulkan.h",
+            "$env:VULKAN_SDK_DIR\Include\glm\vec2.hpp",
+            "$env:VULKAN_SDK_DIR\Include\vma\vk_mem_alloc.h",
+            "$env:VULKAN_SDK_DIR\Lib\vulkan-1.lib"
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) {
+              throw "Missing expected Vulkan SDK file: $file"
+            }
+          }
+          "VULKAN_SDK=$env:VULKAN_SDK_DIR" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "$env:VULKAN_SDK_DIR\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        run: cmake -S . -B build
 
       - name: Build
         run: cmake --build build --config ${{ matrix.build_type }} --parallel
