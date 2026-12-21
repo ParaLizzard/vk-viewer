@@ -13,7 +13,6 @@
 namespace vkvw
 {
 
-
     class SwapChain
     {
     public:
