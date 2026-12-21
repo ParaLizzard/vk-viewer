@@ -10,6 +10,7 @@
 #include <optional>
 #include <vulkan/vulkan.h>
 #include <initializer_list>
+#include <span>
 #include <string_view>
 #include <unordered_set>
 #include <vector>
@@ -37,6 +38,7 @@ namespace vkvw
         bool rayQuery = false;
         bool descriptorBuffer = false;
         uint32_t subgroupSize = 32;
+        uint32_t maxColorAttachments = 8;
         uint32_t maxPushConstantSize = 128;
         float maxSamplerAnisotropy = 1.f;
         uint32_t maxBoundDescriptorSets = 64;
@@ -52,7 +54,7 @@ namespace vkvw
      * @brief Type used to list enabled physical device features
      */
     template <typename FeatureStruct>
-    using FeatureList = std::initializer_list<VkBool32 FeatureStruct::*>;
+    using FeatureList = std::span<VkBool32 FeatureStruct::* const>;
 
     /**
      *  @brief Maps a Vulkan handle type to its corresponding VkObjectType enumerator.
@@ -193,6 +195,7 @@ namespace vkvw
         VkQueue& GetGraphicsQueue() {return graphicsQueue;}
         VkQueue& GetPresentQueue() {return presentQueue;}
         VkSurfaceKHR& GetSurface() { return surface; }
+        ExtensionFunctions& GetExtensionFunctions() { return extFn; }
         QueueFamilyIndices GetIndices() const {return indices;}
         const DeviceCapabilities& GetCapabilities() const { return capabilities; }
         uint32_t GetMinimalApiVersion() const { return VK_API_VERSION_1_3; }
@@ -225,10 +228,10 @@ namespace vkvw
         }
 
         template <typename FeatureStruct>
-        bool hasFeatureList(const FeatureStruct& supported, FeatureList<FeatureStruct> required);
+        bool hasFeatureList(const FeatureStruct& supported, std::type_identity_t<FeatureList<FeatureStruct>> required);
 
         template <typename FeatureStruct>
-        void enableFeatureList(FeatureStruct& featureList, FeatureList<FeatureStruct> enable);
+        void enableFeatureList(FeatureStruct& featureList, std::type_identity_t<FeatureList<FeatureStruct>> enable);
 
         // Required physical device extensions
         const std::vector<const char*> requiredExtensions = {
@@ -241,15 +244,18 @@ namespace vkvw
          */
 
         // Required physical device features
-        FeatureList<VkPhysicalDeviceFeatures> vulkanFeatures{
+        static constexpr std::array vulkanFeatures{
             &VkPhysicalDeviceFeatures::samplerAnisotropy,
             &VkPhysicalDeviceFeatures::shaderStorageImageReadWithoutFormat,
             &VkPhysicalDeviceFeatures::shaderStorageImageWriteWithoutFormat,
         };
 
-        FeatureList<VkPhysicalDeviceVulkan11Features> vulkanFeatures11{};
+        static constexpr std::array vulkanFeatures11{
+            &VkPhysicalDeviceVulkan11Features::multiview,
+            &VkPhysicalDeviceVulkan11Features::shaderDrawParameters,
+        };
 
-        FeatureList<VkPhysicalDeviceVulkan12Features> vulkanFeatures12{
+        static constexpr std::array vulkanFeatures12{
             &VkPhysicalDeviceVulkan12Features::bufferDeviceAddress,
             &VkPhysicalDeviceVulkan12Features::descriptorBindingPartiallyBound,
             &VkPhysicalDeviceVulkan12Features::descriptorBindingSampledImageUpdateAfterBind,
@@ -260,19 +266,19 @@ namespace vkvw
             &VkPhysicalDeviceVulkan12Features::descriptorBindingUpdateUnusedWhilePending ,
         };
 
-        FeatureList<VkPhysicalDeviceVulkan13Features> vulkanFeatures13{
+        static constexpr std::array vulkanFeatures13{
             &VkPhysicalDeviceVulkan13Features::dynamicRendering,
             &VkPhysicalDeviceVulkan13Features::maintenance4,
             &VkPhysicalDeviceVulkan13Features::synchronization2,
         };
 
         // Optional physical device features (enabled if supported)
-        FeatureList<VkPhysicalDeviceMeshShaderFeaturesEXT> optionalMeshFeatures{
+        static constexpr std::array optionalMeshFeatures{
             &VkPhysicalDeviceMeshShaderFeaturesEXT::taskShader,
             &VkPhysicalDeviceMeshShaderFeaturesEXT::meshShader,
         };
 
-        FeatureList<VkPhysicalDeviceRayQueryFeaturesKHR> optionalRayQueryFeatures{
+        static constexpr std::array optionalRayQueryFeatures{
             &VkPhysicalDeviceRayQueryFeaturesKHR::rayQuery,
         };
 

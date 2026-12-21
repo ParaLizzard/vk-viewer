@@ -11,6 +11,8 @@
 #include <iostream>
 #include <string_view>
 #include <unordered_set>
+#include <array>
+#include <type_traits>
 
 
 namespace vkvw
@@ -49,9 +51,9 @@ namespace vkvw
     }
 
     template <typename FeatureStruct>
-    bool Context::hasFeatureList(
-        const FeatureStruct& supported,
-        FeatureList<FeatureStruct> required)
+bool Context::hasFeatureList(
+    const FeatureStruct& supported,
+    std::type_identity_t<FeatureList<FeatureStruct>> required)
     {
         for (auto feature : required)
         {
@@ -67,7 +69,7 @@ namespace vkvw
     template <typename FeatureStruct>
     void Context::enableFeatureList(
         FeatureStruct& featureList,
-        FeatureList<FeatureStruct> enable)
+        std::type_identity_t<FeatureList<FeatureStruct>> enable)
     {
         for (auto feature : enable)
         {
@@ -294,10 +296,14 @@ namespace vkvw
 
             // Chained if supported
             VkPhysicalDeviceRayQueryFeaturesKHR supportedRayQuery{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR };
-            if (availableExtSet.contains(VK_KHR_RAY_QUERY_EXTENSION_NAME)) {
+            VkPhysicalDeviceAccelerationStructureFeaturesKHR supportedAccelStruct{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR };
+            if (availableExtSet.contains(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
+                availableExtSet.contains(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
                 *tailNext = &supportedRayQuery;
                 tailNext = &supportedRayQuery.pNext;
-            }
+                *tailNext = &supportedAccelStruct;
+                tailNext = &supportedAccelStruct.pNext;
+                }
 
             vkGetPhysicalDeviceFeatures2(pDevice, &supportedFeats2);
 
@@ -324,7 +330,9 @@ namespace vkvw
             if (availableExtSet.contains(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
                 availableExtSet.contains(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) &&
                 availableExtSet.contains(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME) &&
-                hasFeatureList(supportedRayQuery, optionalRayQueryFeatures))
+                hasFeatureList(supportedRayQuery, optionalRayQueryFeatures) &&
+                supportedAccelStruct.accelerationStructure == VK_TRUE &&
+                supportedAccelStruct.descriptorBindingAccelerationStructureUpdateAfterBind == VK_TRUE)
             {
                 tempCaps.rayQuery = true;
                 tempEnabledExts.push_back(VK_KHR_RAY_QUERY_EXTENSION_NAME);
@@ -339,6 +347,7 @@ namespace vkvw
             VkPhysicalDeviceProperties2 props2{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &subgroupProps };
             vkGetPhysicalDeviceProperties2(pDevice, &props2);
             tempCaps.subgroupSize = subgroupProps.subgroupSize;
+            tempCaps.maxColorAttachments = deviceProps.limits.maxColorAttachments;
             tempCaps.maxPushConstantSize = deviceProps.limits.maxPushConstantsSize;
             tempCaps.maxSamplerAnisotropy = deviceProps.limits.maxSamplerAnisotropy;
             tempCaps.maxBoundDescriptorSets = deviceProps.limits.maxBoundDescriptorSets;
@@ -415,6 +424,7 @@ namespace vkvw
         {
             enableFeatureList(rayQueryFeatures, optionalRayQueryFeatures);
             accelStructFeatures.accelerationStructure = VK_TRUE;
+            accelStructFeatures.descriptorBindingAccelerationStructureUpdateAfterBind = VK_TRUE;
 
             *tailNext = &rayQueryFeatures;
             tailNext = &rayQueryFeatures.pNext;
