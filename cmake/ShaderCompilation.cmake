@@ -1,6 +1,16 @@
+# Licensed under MIT License
+# Copyright (c) 2026 Martin Varga
+#
+# ShaderCompilation.cmake
+# Shader compilation cmake script
+
 # Shader compilation
 set(SHADER_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
 set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+
+file(GLOB_RECURSE SHADER_COMMON_FILES CONFIGURE_DEPENDS
+        "${SHADER_SOURCE_DIR}/common/*"
+)
 
 file(GLOB_RECURSE SHADER_SOURCES CONFIGURE_DEPENDS
         "${SHADER_SOURCE_DIR}/*.slang"
@@ -12,6 +22,9 @@ file(GLOB_RECURSE SHADER_SOURCES CONFIGURE_DEPENDS
         "${SHADER_SOURCE_DIR}/*.mesh"
         "${SHADER_SOURCE_DIR}/*.task"
 )
+
+# Exclude shared modules/headers in common/ from standalone SPIR-V compilation
+list(FILTER SHADER_SOURCES EXCLUDE REGEX "^${SHADER_SOURCE_DIR}/common/")
 
 set(COMPILED_SHADERS "")
 
@@ -32,12 +45,13 @@ foreach(SHADER_SRC IN LISTS SHADER_SOURCES)
                 OUTPUT "${SHADER_OUT}"
                 COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADER_OUT_DIR}"
                 COMMAND "${SLANGC_EXECUTABLE}" "${SHADER_SRC}"
+                -I "${SHADER_SOURCE_DIR}"
                 -target spirv
                 -profile spirv_1_6
                 -fvk-use-entrypoint-name
                 ${SLANG_LANG_FLAGS}
                 -o "${SHADER_OUT}"
-                DEPENDS "${SHADER_SRC}"
+                DEPENDS "${SHADER_SRC}" ${SHADER_COMMON_FILES}
                 COMMENT "Compiling shader ${REL_PATH} -> ${REL_PATH}.spv (slangc)"
                 VERBATIM
         )
@@ -45,8 +59,8 @@ foreach(SHADER_SRC IN LISTS SHADER_SOURCES)
         add_custom_command(
                 OUTPUT "${SHADER_OUT}"
                 COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADER_OUT_DIR}"
-                COMMAND Vulkan::glslc "${SHADER_SRC}" -o "${SHADER_OUT}"
-                DEPENDS "${SHADER_SRC}"
+                COMMAND Vulkan::glslc -I "${SHADER_SOURCE_DIR}" "${SHADER_SRC}" -o "${SHADER_OUT}"
+                DEPENDS "${SHADER_SRC}" ${SHADER_COMMON_FILES}
                 COMMENT "Compiling shader ${REL_PATH} -> ${REL_PATH}.spv (glslc)"
                 VERBATIM
         )
