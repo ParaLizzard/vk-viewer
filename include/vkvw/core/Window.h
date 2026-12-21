@@ -10,8 +10,12 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
+#include "CoreDefines.h"
+
 namespace vkvw
 {
+    class EventDispatcher;
+
     class Window
     {
     public:
@@ -49,14 +53,24 @@ namespace vkvw
             return bResized;
         }
 
+        void SetEventDispatcher(EventDispatcher* dispatcher) noexcept { eventDispatcher = dispatcher; }
+        void SetCursorMode(bool locked);
+        ENGINE_NODISCARD GLFWwindow* GetNativeHandle() const noexcept { return window; }
+
         void PollEvents() { glfwPollEvents(); }
-        bool ShouldClose() const {return glfwWindowShouldClose(window);}
-        int GetWidth() const { return width; }
-        int GetHeight() const { return height; }
+        void WaitEvents() { glfwWaitEvents(); }
+        ENGINE_NODISCARD bool ShouldClose() const {return glfwWindowShouldClose(window);}
+        ENGINE_NODISCARD int GetWidth() const { return width; }
+        ENGINE_NODISCARD int GetHeight() const { return height; }
 
     private:
         int width,height;
         bool framebufferResized = false;
         GLFWwindow* window;
+        EventDispatcher* eventDispatcher = nullptr;
+
+        double lastCursorX = 0.0;
+        double lastCursorY = 0.0;
+        bool firstCursor = true;
     };
 }
