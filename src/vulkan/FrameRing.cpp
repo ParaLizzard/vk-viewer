@@ -4,25 +4,42 @@
 // FrameRing.cpp
 
 #include "vkvw/vulkan/FrameRing.h"
+#include <algorithm>
 #include "vkvw/vulkan/VulkanBindlessManager.h"
 #include "vkvw/vulkan/VulkanCommandEncoder.h"
 
 namespace vkvw
 {
-    FrameRing::FrameRing(Context& context, BindlessManager& bindless, VkDeviceSize perFrameUploadBytes)
+    FrameRing::FrameRing(Context& context, BindlessManager& bindless, uint32_t framesInFlight,
+                         VkDeviceSize perFrameUploadBytes)
         : context(context),
-          bindless(bindless)
+          bindless(bindless),
+          framesInFlight(std::clamp(framesInFlight, SwapChain::MIN_FRAMES_IN_FLIGHT, SwapChain::MAX_FRAMES_IN_FLIGHT)),
+          perFrameUploadBytes(perFrameUploadBytes)
+    {
+        InitSlots();
+        encoder = std::make_unique<VulkanCommandEncoder>(context, bindless);
+    }
+
+    FrameRing::~FrameRing()
+    {
+        vkDeviceWaitIdle(context.Device());
+        DestroySlots();
+    }
+
+    void FrameRing::InitSlots()
     {
         BufferDesc desc{};
         desc.debugName = "FrameRingUploadBuffer";
         desc.memoryUsage = MemoryUsage::CPU_TO_GPU;
-        desc.size = perFrameUploadBytes * FRAMES_IN_FLIGHT;
+        desc.size = perFrameUploadBytes * framesInFlight;
         desc.usage = BufferUsage::STORAGE | BufferUsage::UNIFORM | BufferUsage::VERTEX | BufferUsage::INDEX |
                      BufferUsage::STAGING;
 
         ringUploadBuffer = std::make_unique<Buffer>(context, desc);
 
-        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+        slots.resize(framesInFlight);
+        for (uint32_t i = 0; i < framesInFlight; ++i) {
             auto& slot = slots[i];
             slot.frameIndex = i;
 
@@ -49,14 +66,10 @@ namespace vkvw
                 perFrameUploadBytes
                 );
         }
-
-        encoder = std::make_unique<VulkanCommandEncoder>(context, bindless);
     }
 
-    FrameRing::~FrameRing()
+    void FrameRing::DestroySlots()
     {
-        vkDeviceWaitIdle(context.Device());
-
         FlushAllDeletions();
 
         for (auto& slot : slots) {
@@ -66,10 +79,33 @@ namespace vkvw
                 slot.commandBuffer = VK_NULL_HANDLE;
             }
         }
+        slots.clear();
+        ringUploadBuffer.reset();
+    }
+
+    void FrameRing::Resize(uint32_t newFramesInFlight)
+    {
+        const uint32_t clamped = std::clamp(
+            newFramesInFlight, SwapChain::MIN_FRAMES_IN_FLIGHT, SwapChain::MAX_FRAMES_IN_FLIGHT);
+        if (clamped == framesInFlight) {
+            return;
+        }
+
+        vkDeviceWaitIdle(context.Device());
+        DestroySlots();
+        framesInFlight = clamped;
+        currentFrame = 0;
+        InitSlots();
     }
 
     ICommandEncoder* FrameRing::BeginFrame(SwapChain& swapchain)
     {
+        const uint32_t swapchainFrames = swapchain.GetFramesInFlight();
+        if (swapchainFrames != framesInFlight) {
+            Resize(swapchainFrames);
+            bindless.SetFramesInFlight(framesInFlight);
+        }
+
         currentFrame = swapchain.GetFrameIndex();
 
         if (!swapchain.AcquireNextImage()) return nullptr;

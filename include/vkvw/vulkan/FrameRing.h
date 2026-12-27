@@ -6,7 +6,6 @@
 
 #pragma once
 
-#include <array>
 #include <functional>
 #include <memory>
 #include <ranges>
@@ -55,9 +54,9 @@ namespace vkvw
     class FrameRing
     {
     public:
-        static constexpr uint32_t FRAMES_IN_FLIGHT = SwapChain::FRAMES_IN_FLIGHT;
-
-        FrameRing(Context& context, BindlessManager& bindless, VkDeviceSize perFrameUploadBytes = 8 * 1024 * 1024);
+        FrameRing(Context& context, BindlessManager& bindless,
+                  uint32_t framesInFlight = SwapChain::DEFAULT_FRAMES_IN_FLIGHT,
+                  VkDeviceSize perFrameUploadBytes = 8 * 1024 * 1024);
         ~FrameRing();
 
         ENGINE_NON_COPYABLE(FrameRing)
@@ -86,18 +85,25 @@ namespace vkvw
          */
         void DeferDelete(std::function<void()> fn);
         void FlushAllDeletions();
+        void Resize(uint32_t newFramesInFlight);
 
         ENGINE_NODISCARD FrameSlot& GetCurrentSlot() noexcept { return slots[currentFrame]; }
         ENGINE_NODISCARD LinearBufferArena& GetUploadArena() noexcept { return *slots[currentFrame].uploadArena; }
         ENGINE_NODISCARD uint32_t GetCurrentFrameIndex() const noexcept { return currentFrame; }
-
+        ENGINE_NODISCARD uint32_t GetFramesInFlight() const noexcept { return framesInFlight; }
+        ENGINE_NODISCARD VkCommandBuffer GetCurrentCommandBuffer() const noexcept { return slots[currentFrame].commandBuffer; }
     private:
+        void InitSlots();
+        void DestroySlots();
+
         Context& context;
         BindlessManager& bindless;
+        uint32_t framesInFlight = SwapChain::DEFAULT_FRAMES_IN_FLIGHT;
+        VkDeviceSize perFrameUploadBytes = 0;
         uint32_t currentFrame = 0;
 
         std::unique_ptr<Buffer> ringUploadBuffer;
-        std::array<FrameSlot, FRAMES_IN_FLIGHT> slots{};
+        std::vector<FrameSlot> slots;
         std::unique_ptr<VulkanCommandEncoder> encoder;
     };
 }

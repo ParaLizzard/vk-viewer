@@ -204,26 +204,51 @@ namespace vkvw
         }
     }
 
-    void BindlessManager::BeginFrame(uint32_t frameIndex)
+    void BindlessManager::FlushFrameSlotLocked(uint32_t frameSlot)
     {
-        std::lock_guard<std::mutex> lock(stateMutex);
-        currentFrameSlot = frameIndex % config.framesInFlight;
-
-        for (auto index : sampledImagePool.deferredFrees[currentFrameSlot])
+        for (auto index : sampledImagePool.deferredFrees[frameSlot])
         {
             WriteImageDescriptor(1, index, fallbackSampledImage->GetView(),
                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
 
-        for (auto index : storageImagePool.deferredFrees[currentFrameSlot])
+        for (auto index : storageImagePool.deferredFrees[frameSlot])
         {
             WriteImageDescriptor(2, index, fallbackStorageImage->GetView(),
                                  VK_IMAGE_LAYOUT_GENERAL);
         }
 
-        sampledImagePool.FlushFrame(currentFrameSlot);
-        storageImagePool.FlushFrame(currentFrameSlot);
-        accelStructPool.FlushFrame(currentFrameSlot);
+        sampledImagePool.FlushFrame(frameSlot);
+        storageImagePool.FlushFrame(frameSlot);
+        accelStructPool.FlushFrame(frameSlot);
+    }
+
+    void BindlessManager::BeginFrame(uint32_t frameIndex)
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        currentFrameSlot = frameIndex % config.framesInFlight;
+        FlushFrameSlotLocked(currentFrameSlot);
+    }
+
+    void BindlessManager::SetFramesInFlight(uint32_t framesInFlight)
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        if (framesInFlight == 0 || framesInFlight == config.framesInFlight)
+        {
+            return;
+        }
+
+        vkDeviceWaitIdle(context.Device());
+        for (uint32_t i = 0; i < config.framesInFlight; ++i)
+        {
+            FlushFrameSlotLocked(i);
+        }
+
+        config.framesInFlight = framesInFlight;
+        sampledImagePool.deferredFrees.resize(framesInFlight);
+        storageImagePool.deferredFrees.resize(framesInFlight);
+        accelStructPool.deferredFrees.resize(framesInFlight);
+        currentFrameSlot = 0;
     }
 
     uint32_t BindlessManager::RegisterSampledImage(Image& image, VkImageLayout layout)

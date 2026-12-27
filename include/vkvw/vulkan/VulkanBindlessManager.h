@@ -30,6 +30,19 @@ namespace vkvw
         uint32_t framesInFlight = 2;
     };
 
+    struct BindlessPoolStats
+    {
+        uint32_t used = 0;
+        uint32_t capacity = 0;
+    };
+
+    struct BindlessStats
+    {
+        BindlessPoolStats sampled;
+        BindlessPoolStats storage;
+        BindlessPoolStats accelerationStructures;
+    };
+
     class BindlessManager
     {
     public:
@@ -45,6 +58,7 @@ namespace vkvw
          *  @param frameIndex Current index of a frame
          */
         void BeginFrame(uint32_t frameIndex);
+        void SetFramesInFlight(uint32_t framesInFlight);
 
         /**
          *  @brief Registers single sampled image to bindless descriptor set
@@ -101,7 +115,19 @@ namespace vkvw
 
         ENGINE_NODISCARD VkDescriptorSetLayout GetLayout() const noexcept { return setLayout; }
         ENGINE_NODISCARD VkDescriptorSet GetDescriptorSet() const noexcept { return descriptorSet; }
+        ENGINE_NODISCARD BindlessStats GetStats() const noexcept
+        {
+            std::lock_guard<std::mutex> lock(stateMutex);
+            BindlessStats bindlessStats;
+            bindlessStats.sampled.used = sampledImagePool.freeList.size();
+            bindlessStats.sampled.capacity = sampledImagePool.capacity;
+            bindlessStats.storage.used = storageImagePool.freeList.size();
+            bindlessStats.storage.capacity = storageImagePool.capacity;
+            bindlessStats.accelerationStructures.used = accelStructPool.freeList.size();
+            bindlessStats.accelerationStructures.capacity = accelStructPool.capacity;
 
+            return bindlessStats;
+        }
     private:
         /**
          *  @brief Represents free-list allocator for bindless descriptor indices with frame-delayed recycling
@@ -123,6 +149,7 @@ namespace vkvw
         };
 
         void WriteImageDescriptor(uint32_t binding, uint32_t index, VkImageView view, VkImageLayout layout);
+        void FlushFrameSlotLocked(uint32_t frameSlot);
 
         Context& context;
         BindlessConfig config;

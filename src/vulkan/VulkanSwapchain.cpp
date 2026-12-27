@@ -14,24 +14,9 @@ namespace vkvw
         : context(context),
           window(window)
     {
-        VkSemaphoreCreateInfo semInfo{};
-        semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-
-        VkFenceCreateInfo fenceInfo{};
-        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-
-        imageAvailableSemaphore.resize(FRAMES_IN_FLIGHT);
-        fences.resize(FRAMES_IN_FLIGHT);
-
-        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; ++i) {
-            ENGINE_VERIFY(
-                vkCreateSemaphore(context.Device(), &semInfo, nullptr, &imageAvailableSemaphore[i]) == VK_SUCCESS,
-                "Failed to create image available semaphore");
-            ENGINE_VERIFY(vkCreateFence(context.Device(), &fenceInfo, nullptr, &fences[i]) == VK_SUCCESS,
-                          "Failed to create frame fence");
-        }
-
+        context.UpdateSurfaceCaps();
+        activeFramesInFlight = ClampFramesInFlight(activeFramesInFlight);
+        RecreateSyncFencesAndImageSemaphores();
         Recreate();
     }
 
@@ -64,15 +49,16 @@ namespace vkvw
         }
     }
 
-    VkSurfaceFormatKHR SwapChain::SelectSurfaceFormat() const
+    std::optional<VkSurfaceFormatKHR> SwapChain::SelectSurfaceFormat() const
     {
         const auto& formats = context.GetCapabilities().surfaceFormats;
         for (const auto& fmt : formats) {
-            if (fmt.format == CURRENT_FORMAT && fmt.colorSpace == CURRENT_COLOR_SPACE) {
+            if (fmt.format == activeFormat && fmt.colorSpace == activeColorSpace) {
                 return fmt;
             }
         }
-        return formats.front();
+
+        return std::nullopt;
     }
 
     VkCompositeAlphaFlagBitsKHR SwapChain::SelectCompositeAlpha(VkCompositeAlphaFlagsKHR supported) const
@@ -109,6 +95,70 @@ namespace vkvw
                 "Failed to create render finished semaphore");
         }
     }
+    uint32_t SwapChain::ClampFramesInFlight(uint32_t framesInFlight) const
+    {
+        const auto& caps = context.GetCapabilities().surface;
+        uint32_t maxAllowed = MAX_FRAMES_IN_FLIGHT;
+        if (caps.maxImageCount > 0) {
+            maxAllowed = std::max(MIN_FRAMES_IN_FLIGHT, std::min(maxAllowed, caps.maxImageCount));
+        }
+
+        const uint32_t clamped = std::clamp(framesInFlight, MIN_FRAMES_IN_FLIGHT, maxAllowed);
+        if (clamped != framesInFlight) {
+            LOG_WARN("SwapChain", "Requested framesInFlight ({}) clamped to {} (allowed: {}..{})",
+                     framesInFlight, clamped, MIN_FRAMES_IN_FLIGHT, maxAllowed);
+        }
+        return clamped;
+    }
+
+    void SwapChain::SetFramesInFlight(uint32_t framesInFlight)
+    {
+        context.UpdateSurfaceCaps();
+        const uint32_t clamped = ClampFramesInFlight(framesInFlight);
+        if (clamped == activeFramesInFlight) {
+            return;
+        }
+
+        vkDeviceWaitIdle(context.Device());
+        activeFramesInFlight = clamped;
+        RecreateSyncFencesAndImageSemaphores();
+        Recreate();
+    }
+
+    void SwapChain::RecreateSyncFencesAndImageSemaphores()
+    {
+        for (auto sem : imageAvailableSemaphore) {
+            if (sem != VK_NULL_HANDLE) {
+                vkDestroySemaphore(context.Device(), sem, nullptr);
+            }
+        }
+
+        for (auto fence : fences) {
+            if (fence != VK_NULL_HANDLE) {
+                vkDestroyFence(context.Device(), fence, nullptr);
+            }
+        }
+
+        imageAvailableSemaphore.assign(activeFramesInFlight, VK_NULL_HANDLE);
+        fences.assign(activeFramesInFlight, VK_NULL_HANDLE);
+
+        VkSemaphoreCreateInfo semInfo{};
+        semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
+        VkFenceCreateInfo fenceInfo{};
+        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+
+        for (uint32_t i = 0; i < activeFramesInFlight; ++i) {
+            ENGINE_VERIFY(
+                vkCreateSemaphore(context.Device(), &semInfo, nullptr, &imageAvailableSemaphore[i]) == VK_SUCCESS,
+                "Failed to create image available semaphore");
+            ENGINE_VERIFY(vkCreateFence(context.Device(), &fenceInfo, nullptr, &fences[i]) == VK_SUCCESS,
+                          "Failed to create frame fence");
+        }
+
+        frameIndex = 0;
+    }
 
     bool SwapChain::Recreate()
     {
@@ -130,7 +180,7 @@ namespace vkvw
         actualExtent.width = std::clamp(actualExtent.width, caps.minImageExtent.width, caps.maxImageExtent.width);
         actualExtent.height = std::clamp(actualExtent.height, caps.minImageExtent.height, caps.maxImageExtent.height);
 
-        uint32_t minImageCount = std::max<uint32_t>(FRAMES_IN_FLIGHT, caps.minImageCount);
+        uint32_t minImageCount = std::max<uint32_t>(activeFramesInFlight, caps.minImageCount);
         if (caps.maxImageCount > 0) {
             minImageCount = std::min(minImageCount, caps.maxImageCount);
         }
@@ -139,7 +189,7 @@ namespace vkvw
 
         images.clear();
 
-        surfaceFormat = SelectSurfaceFormat();
+
         extent = actualExtent;
 
         VkSwapchainKHR oldSwapchain = swapchain;
@@ -149,15 +199,15 @@ namespace vkvw
         info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
         info.surface = context.GetSurface();
         info.minImageCount = minImageCount;
-        info.imageFormat = surfaceFormat.format;
-        info.imageColorSpace = surfaceFormat.colorSpace;
+        info.imageFormat = activeFormat;
+        info.imageColorSpace = activeColorSpace;
         info.imageExtent = actualExtent;
         info.imageArrayLayers = 1;
         info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
         info.preTransform = caps.currentTransform;
         info.compositeAlpha = SelectCompositeAlpha(caps.supportedCompositeAlpha);
-        info.presentMode = context.GetCapabilities().presentModes.contains(CURRENT_PRESENT_MODE)
-                               ? CURRENT_PRESENT_MODE
+        info.presentMode = context.GetCapabilities().presentModes.contains(activePresentMode)
+                               ? activePresentMode
                                : VK_PRESENT_MODE_FIFO_KHR;
         info.clipped = VK_TRUE;
         info.oldSwapchain = oldSwapchain;
@@ -213,13 +263,13 @@ namespace vkvw
         if (res == VK_ERROR_OUT_OF_DATE_KHR || res == VK_SUBOPTIMAL_KHR || resized) {
             Recreate();
             if (res != VK_ERROR_OUT_OF_DATE_KHR) {
-                frameIndex = (frameIndex + 1) % FRAMES_IN_FLIGHT;
+                frameIndex = (frameIndex + 1) % activeFramesInFlight;
             }
             return res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR;
         }
 
         ENGINE_VERIFY(res == VK_SUCCESS, "Failed to present swapchain");
-        frameIndex = (frameIndex + 1) % FRAMES_IN_FLIGHT;
+        frameIndex = (frameIndex + 1) % activeFramesInFlight;
         return true;
     }
 
