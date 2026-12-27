@@ -5,25 +5,45 @@
 
 #include "vkvw/core/Viewer.h"
 
+#include "vkvw/shader/ShaderCompiler.h"
+
 namespace vkvw
 {
-    Viewer::Viewer(const ViewerConfig& config)
-        : window(config.width, config.height)
+    Viewer::Viewer(const ViewerConfig& config) : window(config.width, config.height)
     {
         bool res = context.Init(window, config.enableValidation);
         ENGINE_VERIFY(res == true, "Could not initialize context");
 
         input.Initialize(events);
+        ShaderCompiler::Initialize();
 
         window.SetEventDispatcher(&events);
         swapchain = std::make_unique<SwapChain>(context, window);
         sampler = std::make_unique<Sampler>(context);
         BindlessConfig resConfig{};
-        resConfig.framesInFlight = SwapChain::FRAMES_IN_FLIGHT;
+        resConfig.framesInFlight = swapchain->GetFramesInFlight();
         bindless = std::make_unique<BindlessManager>(context, *sampler, resConfig);
         pipelineCache = std::make_unique<PipelineCache>(context, bindless->GetLayout());
-        frameRing = std::make_unique<FrameRing>(context, *bindless);
+        frameRing = std::make_unique<FrameRing>(context, *bindless, swapchain->GetFramesInFlight());
         lastFrameTime = std::chrono::steady_clock::now();
+
+        engineSubscriptions.push_back(events.SubscribeScoped<ShaderReloadEvent>([this](ShaderReloadEvent&) {
+            if (pipelineCache) {
+                pipelineCache->ReloadAllShaders();
+            }
+        }));
+
+#ifdef VKVW_SHADER_SOURCE_DIR
+        if (config.hotReloadShaders) {
+            shaderReloader = std::make_unique<ShaderHotReloader>(VKVW_SHADER_SOURCE_DIR);
+        }
+#endif
+
+        engineSubscriptions.push_back(events.SubscribeScoped<KeyPressedEvent>([this](KeyPressedEvent& e) {
+            if (!e.IsRepeat() && e.GetKeyCode() == KeyCode::F5) {
+                events.PostEventThreadSafe(std::make_unique<ShaderReloadEvent>());
+            }
+        }));
 
         viewerContext.context = &context;
         viewerContext.bindless = bindless.get();
@@ -39,10 +59,15 @@ namespace vkvw
     Viewer::~Viewer()
     {
         vkDeviceWaitIdle(context.Device());
+        engineSubscriptions.clear();
+        shaderReloader.reset();
+
         for (auto& renderPass : renderPasses) {
             renderPass->OnDetach();
         }
         renderPasses.clear();
+        pipelineCache.reset();
+        ShaderCompiler::Shutdown();
     }
 
     void Viewer::AddRenderPass(std::unique_ptr<IRenderPass> pass)
@@ -52,10 +77,23 @@ namespace vkvw
         renderPasses.push_back(std::move(pass));
     }
 
+    void Viewer::SetFramesInFlight(uint32_t framesInFlight)
+    {
+        swapchain->SetFramesInFlight(framesInFlight);
+        const uint32_t active = swapchain->GetFramesInFlight();
+        bindless->SetFramesInFlight(active);
+        frameRing->Resize(active);
+    }
+
     void Viewer::Run()
     {
         while (!window.ShouldClose()) {
             window.PollEvents();
+
+            if (shaderReloader && shaderReloader->Poll()) {
+                events.PostEventThreadSafe(std::make_unique<ShaderReloadEvent>());
+            }
+
             events.DispatchQueuedEvents();
 
             auto currentTime = std::chrono::steady_clock::now();
@@ -110,4 +148,4 @@ namespace vkvw
         viewerContext.frameIndex = frameIndex;
         viewerContext.frameArena = &frameRing->GetUploadArena();
     }
-}
+} // namespace vkvw

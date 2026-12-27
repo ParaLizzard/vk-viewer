@@ -6,18 +6,15 @@
 
 #pragma once
 
-#include <memory>
-#include <string>
-#include <chrono>
-#include <vector>
-#include <vulkan/vulkan.h>
-
 #include "vkvw/core/CoreDefines.h"
 #include "vkvw/core/ViewerContext.h"
 #include "vkvw/core/Window.h"
+#include "vkvw/event/EngineEvents.h"
 #include "vkvw/event/EventDispatcher.h"
+#include "vkvw/event/KeyEvents.h"
 #include "vkvw/input/Input.h"
 #include "vkvw/render/IRenderPass.h"
+#include "vkvw/shader/ShaderHotReloader.h"
 #include "vkvw/vulkan/Context.h"
 #include "vkvw/vulkan/FrameRing.h"
 #include "vkvw/vulkan/VulkanBindlessManager.h"
@@ -25,6 +22,12 @@
 #include "vkvw/vulkan/VulkanSampler.h"
 #include "vkvw/vulkan/VulkanSwapchain.h"
 
+#include <vulkan/vulkan.h>
+
+#include <chrono>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace vkvw
 {
@@ -34,6 +37,7 @@ namespace vkvw
         int height = 720;
         std::string title = "Vulkan Viewer";
         bool enableValidation = true;
+        bool hotReloadShaders = true;
     };
 
     class Viewer
@@ -53,6 +57,7 @@ namespace vkvw
          * @brief Runs the main window/render loop until the window closes
          */
         void Run();
+        void SetFramesInFlight(uint32_t framesInFlight);
 
         ENGINE_NODISCARD ViewerContext& GetContext() noexcept { return viewerContext; }
         ENGINE_NODISCARD Input& GetInput() noexcept { return input; }
@@ -79,6 +84,9 @@ namespace vkvw
 
         // Non-owning service bundle passed into passes
         ViewerContext viewerContext{};
+
+        std::unique_ptr<ShaderHotReloader> shaderReloader;
+        std::vector<ScopedSubscription> engineSubscriptions;
 
         // Owned passes (destroyed before RHI resources)
         std::vector<std::unique_ptr<IRenderPass>> renderPasses;
