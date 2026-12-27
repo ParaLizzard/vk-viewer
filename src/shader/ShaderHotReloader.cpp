@@ -74,6 +74,11 @@ namespace vkvw
 
     bool ShaderHotReloader::Poll()
     {
+        if (!reloadEnabled)
+        {
+            return false;
+        }
+
         const auto now = std::chrono::steady_clock::now();
         const bool debounceReady = dirty && (now - lastChangeTime >= debounce);
         if (!debounceReady && (now - lastPollTime < pollInterval))

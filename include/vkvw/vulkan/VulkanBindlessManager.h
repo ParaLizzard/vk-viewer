@@ -119,11 +119,11 @@ namespace vkvw
         {
             std::lock_guard<std::mutex> lock(stateMutex);
             BindlessStats bindlessStats;
-            bindlessStats.sampled.used = sampledImagePool.freeList.size();
+            bindlessStats.sampled.used = (sampledImagePool.nextFresh - 1) - sampledImagePool.freeList.size();
             bindlessStats.sampled.capacity = sampledImagePool.capacity;
-            bindlessStats.storage.used = storageImagePool.freeList.size();
+            bindlessStats.storage.used = (storageImagePool.nextFresh - 1) - sampledImagePool.freeList.size();
             bindlessStats.storage.capacity = storageImagePool.capacity;
-            bindlessStats.accelerationStructures.used = accelStructPool.freeList.size();
+            bindlessStats.accelerationStructures.used = (accelStructPool.nextFresh - 1) - accelStructPool.freeList.size();
             bindlessStats.accelerationStructures.capacity = accelStructPool.capacity;
 
             return bindlessStats;

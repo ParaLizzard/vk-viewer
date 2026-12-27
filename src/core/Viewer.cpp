@@ -30,6 +30,7 @@ namespace vkvw
         engineSubscriptions.push_back(events.SubscribeScoped<ShaderReloadEvent>([this](ShaderReloadEvent&) {
             if (pipelineCache) {
                 pipelineCache->ReloadAllShaders();
+                events.Emit<ShaderReloadSummaryEvent>(pipelineCache->GetStats());
             }
         }));
 
