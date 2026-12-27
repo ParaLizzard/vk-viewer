@@ -79,4 +79,5 @@ endif()
 # Expose the compiled shader output folder to consumers of vkvw
 target_compile_definitions(vkvw PUBLIC
         VKVW_SHADER_DIR="${SHADER_OUTPUT_DIR}"
+        VKVW_SHADER_SOURCE_DIR="${SHADER_SOURCE_DIR}"
 )
