@@ -88,6 +88,9 @@ namespace vkvw
             return s;
         }
 
+        // getters
+        ENGINE_NODISCARD VkDeviceSize GetUsedBytes() const noexcept {return cursor - baseOffset;}
+        ENGINE_NODISCARD VkDeviceSize GetCapacity() const noexcept {return capacity - baseOffset;}
     private:
         Buffer& buffer;
         VkDeviceSize baseOffset = 0;

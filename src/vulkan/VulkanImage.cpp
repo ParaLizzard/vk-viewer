@@ -62,8 +62,9 @@ namespace vkvw
 
         VkResult res = vmaCreateImage(context.Allocator(), &imageInfo, &allocInfo, &image, &allocation, nullptr);
         ENGINE_VERIFY(res == VK_SUCCESS, "Failed to create VkImage");
-
         ENGINE_ASSERT(aspectFlags != 0, "aspectFlags must be set when creating an image view");
+
+        vmaGetAllocationInfo(context.Allocator(), allocation, &allocationInfo);
 
         VkImageViewCreateInfo viewInfo{};
         viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

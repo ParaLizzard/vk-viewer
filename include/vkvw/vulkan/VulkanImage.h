@@ -8,6 +8,7 @@
 
 #include <vulkan/vulkan.h>
 #include <unordered_map>
+#include <vma/vk_mem_alloc.h>
 #include "Context.h"
 #include "VulkanBuffer.h"
 
@@ -132,6 +133,7 @@ namespace vkvw
         VkFormat GetFormat() const { return format; }
         VkImageLayout GetLayout() const { return layout; }
         uint32_t GetMipLevels() const { return mipLevels; }
+        VkDeviceSize GetSize() const {return allocationInfo.size;}
 
     private:
         VkExtent3D MipExtent(VkExtent3D base, uint32_t mipLevel) noexcept;
@@ -155,6 +157,8 @@ namespace vkvw
         uint32_t arrayLayers = 1;
         uint32_t bindlessIndex = 0;
         VkImageCreateFlags flags = 0;
+
+        VmaAllocationInfo allocationInfo = {};
 
         //ImageDesc imageDesc{};
 

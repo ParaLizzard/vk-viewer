@@ -32,5 +32,9 @@ namespace vkvw
         virtual void OnDetach()
         {
         }
+
+        virtual void OnDrawParams(ViewerContext& ctx) {}
+
+        bool enabled = true;
     };
 }
