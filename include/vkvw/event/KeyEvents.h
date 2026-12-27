@@ -6,7 +6,7 @@
 
 #pragma once
 #include "Event.h"
-#include "../input/InputCodes.h"
+#include "vkvw/input/InputCodes.h"
 
 namespace vkvw
 {
