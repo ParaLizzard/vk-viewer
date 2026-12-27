@@ -77,6 +77,11 @@ target_include_directories(imgui PUBLIC
         ${imgui_SOURCE_DIR}/backends
 )
 
+target_link_libraries(imgui PUBLIC
+        glfw
+        Vulkan::Vulkan
+)
+
 file(GLOB_RECURSE VKVW_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
