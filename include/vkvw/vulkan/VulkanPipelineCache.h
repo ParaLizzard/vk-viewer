@@ -6,10 +6,13 @@
 
 #pragma once
 #include <memory>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include <vulkan/vulkan.h>
 #include "vkvw/core/CoreDefines.h"
+#include "vkvw/event/EngineEvents.h"
 #include <mutex>
 
 namespace vkvw
@@ -53,17 +56,38 @@ namespace vkvw
         void SetBindlessLayout(VkDescriptorSetLayout layout) noexcept { bindlessLayout = layout; }
         ENGINE_NODISCARD VkDescriptorSetLayout GetBindlessLayout() const noexcept { return bindlessLayout; }
         ENGINE_NODISCARD Context& GetContext() const noexcept { return context; }
-
+        ENGINE_NODISCARD ShaderReloadSummary GetStats() const;
+        ENGINE_NODISCARD std::vector<ShaderReloadEntry> GetTrackedShaders() const;
+        void SetOptimizeShaders(bool optimize) noexcept {optimizeShaders = optimize;}
     private:
+        struct ShaderModuleKey
+        {
+            std::string path;
+            VkShaderStageFlagBits stage;
+            std::string entryPoint;
+
+            bool operator==(const ShaderModuleKey& other) const = default;
+        };
+
+        struct ShaderModuleKeyHash
+        {
+            size_t operator()(const ShaderModuleKey& key) const noexcept;
+        };
+
+        using ShaderModuleCache = std::unordered_map<ShaderModuleKey, VkShaderModule, ShaderModuleKeyHash>;
+
         VkPipelineLayout GetOrCreatePipelineLayout(VkShaderStageFlags pushStageFlags, uint32_t pushConstantSize,
                                                    const std::vector<VkDescriptorSetLayout>& extraSetLayouts);
-        VkPipeline BuildGraphicsPipeline(const GraphicsPipelineDesc& desc, VkPipelineLayout pipelineLayout) const;
-        VkPipeline BuildComputePipeline(const ComputePipelineDesc& desc, VkPipelineLayout pipelineLayout) const;
+        VkPipeline BuildGraphicsPipeline(const GraphicsPipelineDesc& desc, VkPipelineLayout pipelineLayout,
+                                         ShaderModuleCache* moduleCache = nullptr);
+        VkPipeline BuildComputePipeline(const ComputePipelineDesc& desc, VkPipelineLayout pipelineLayout,
+                                        ShaderModuleCache* moduleCache = nullptr);
 
         uint64_t HashGraphicsDesc(const GraphicsPipelineDesc& desc) const;
         uint64_t HashComputeDesc(const ComputePipelineDesc& desc) const;
 
-        VkShaderModule CreateShaderModule(const std::string& path) const;
+        VkShaderModule CreateShaderModule(const std::string& path, VkShaderStageFlagBits stage,
+                                          std::string_view entryPoint, ShaderModuleCache* moduleCache = nullptr);
         static std::vector<char> ReadShaderFile(const std::string& path);
 
         Context& context;
@@ -74,5 +98,8 @@ namespace vkvw
         std::unordered_map<uint64_t, std::shared_ptr<Pipeline>> pipelineMap;
         std::unordered_map<uint64_t, GraphicsPipelineDesc> graphicsDescs;
         std::unordered_map<uint64_t, ComputePipelineDesc> computeDescs;
+
+        ShaderReloadSummary shadersStats{};
+        bool optimizeShaders = true;
     };
 }

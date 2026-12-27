@@ -3,20 +3,87 @@
 //
 // VulkanPipelineCache.cpp
 
-#include "../../include/vkvw/vulkan/VulkanPipelineCache.h"
-#include "../../include/vkvw/core/Hash.h"
-#include "../../include/vkvw/vulkan/VulkanPipeline.h"
+#include "vkvw/vulkan/VulkanPipelineCache.h"
+#include "vkvw/core/Hash.h"
+#include "vkvw/vulkan/VulkanPipeline.h"
+#include "vkvw/shader/ShaderCompiler.h"
 
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 
 #include "vkvw/core/Assert.h"
 #include "vkvw/vulkan/Context.h"
 #include <memory>
 #include <array>
+#include <vector>
 
 namespace vkvw
 {
+    namespace
+    {
+        bool IsSpirvPath(const std::string& path)
+        {
+            return std::filesystem::path(path).extension() == ".spv";
+        }
+
+        ShaderStage ToShaderStage(VkShaderStageFlagBits stage)
+        {
+            switch (stage)
+            {
+                case VK_SHADER_STAGE_VERTEX_BIT:   return ShaderStage::Vertex;
+                case VK_SHADER_STAGE_FRAGMENT_BIT: return ShaderStage::Fragment;
+                case VK_SHADER_STAGE_COMPUTE_BIT:  return ShaderStage::Compute;
+                case VK_SHADER_STAGE_TASK_BIT_EXT: return ShaderStage::Task;
+                case VK_SHADER_STAGE_MESH_BIT_EXT: return ShaderStage::Mesh;
+                default:
+                    ENGINE_VERIFY(false, "Unsupported shader stage: {}", static_cast<uint32_t>(stage));
+                    return ShaderStage::Fragment;
+            }
+        }
+
+        void CountDiagnostics(const std::string& text, uint32_t& warnings, uint32_t& errors)
+        {
+            std::istringstream stream(text);
+            std::string line;
+            while (std::getline(stream, line))
+            {
+                if (line.find("error[") != std::string::npos ||
+                    line.find("error:") != std::string::npos ||
+                    line.find("): error ") != std::string::npos)
+                {
+                    ++errors;
+                }
+                else if (line.find("warning[") != std::string::npos ||
+                         line.find("warning:") != std::string::npos ||
+                         line.find("): warning ") != std::string::npos)
+                {
+                    ++warnings;
+                }
+            }
+        }
+
+        std::filesystem::path ResolveSourceShaderPath(const std::string& path)
+        {
+            std::filesystem::path p(path);
+            if (std::filesystem::exists(p)) return p;
+
+#ifdef VKVW_SHADER_SOURCE_DIR
+            std::filesystem::path sourceRoot(VKVW_SHADER_SOURCE_DIR);
+            if (p.is_relative())
+            {
+                std::filesystem::path candidate = sourceRoot / p;
+                if (std::filesystem::exists(candidate)) return candidate;
+
+                // Handle paths that already start with "shaders/"
+                candidate = sourceRoot / p.filename();
+                if (std::filesystem::exists(candidate)) return candidate;
+            }
+#endif
+            return p;
+        }
+    }
+
     struct PackedSpecialization
     {
         std::vector<VkSpecializationMapEntry> entries;
@@ -179,8 +246,35 @@ namespace vkvw
         return pso;
     }
 
+    size_t PipelineCache::ShaderModuleKeyHash::operator()(const ShaderModuleKey& key) const noexcept
+    {
+        uint64_t hash = Hash64(key.path);
+        HashCombine(hash, static_cast<uint32_t>(key.stage));
+        HashCombine(hash, Hash64(key.entryPoint));
+        return static_cast<size_t>(hash);
+    }
+
+    ShaderReloadSummary PipelineCache::GetStats() const
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex);
+        return shadersStats;
+    }
+
+    std::vector<ShaderReloadEntry> PipelineCache::GetTrackedShaders() const
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex);
+        std::vector<ShaderReloadEntry> tracked;
+        tracked.reserve(shadersStats.shaders.size());
+        for (const auto& [key, entry] : shadersStats.shaders)
+        {
+            tracked.push_back(entry);
+        }
+        return tracked;
+    }
+
     VkPipeline PipelineCache::BuildGraphicsPipeline(const GraphicsPipelineDesc& desc,
-                                                    VkPipelineLayout pipelineLayout) const
+                                                    VkPipelineLayout pipelineLayout,
+                                                    ShaderModuleCache* moduleCache)
     {
         std::vector<VkPipelineShaderStageCreateInfo> stages;
         std::vector<VkShaderModule> modulesToDestroy;
@@ -193,6 +287,10 @@ namespace vkvw
                 vkDestroyShaderModule(context.Device(), mod, nullptr);
             }
         };
+
+
+        PackedSpecialization packedSpec;
+        const VkSpecializationInfo* specInfo = packedSpec.Pack(desc.specializationConstants);
 
         bool hasMeshShader = false;
         for (const auto& stageDesc : desc.shaderStages)
@@ -208,7 +306,8 @@ namespace vkvw
                 return VK_NULL_HANDLE;
             }
 
-            VkShaderModule module = CreateShaderModule(stageDesc.path);
+            const char* entryName = stageDesc.entryPoint.empty() ? "main" : stageDesc.entryPoint.c_str();
+            VkShaderModule module = CreateShaderModule(stageDesc.path, stageDesc.stage, entryName, moduleCache);
             if (module == VK_NULL_HANDLE)
             {
                 DestroyModules();
@@ -217,18 +316,21 @@ namespace vkvw
                 return VK_NULL_HANDLE;
             }
 
-            PackedSpecialization packedSpec;
-            modulesToDestroy.push_back(module);
+            if (!moduleCache)
+            {
+                modulesToDestroy.push_back(module);
+            }
             stages.push_back(VkPipelineShaderStageCreateInfo{
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
                 .pNext = nullptr,
                 .flags = 0,
                 .stage = stageDesc.stage,
                 .module = module,
-                .pName = stageDesc.entryPoint.empty() ? "main" : stageDesc.entryPoint.c_str(),
-                .pSpecializationInfo = packedSpec.Pack(desc.specializationConstants)
+                .pName = entryName,
+                .pSpecializationInfo = specInfo
             });
         }
+
 
         if (stages.empty())
         {
@@ -425,9 +527,13 @@ namespace vkvw
     }
 
     VkPipeline PipelineCache::BuildComputePipeline(const ComputePipelineDesc& desc,
-                                                   VkPipelineLayout pipelineLayout) const
+                                                   VkPipelineLayout pipelineLayout,
+                                                   ShaderModuleCache* moduleCache)
     {
-        VkShaderModule compModule = CreateShaderModule(desc.computeShaderPath);
+
+        const char* entryName = desc.entryPoint.empty() ? "main" : desc.entryPoint.c_str();
+        VkShaderModule compModule = CreateShaderModule(desc.computeShaderPath, VK_SHADER_STAGE_COMPUTE_BIT, entryName, moduleCache);
+
         if (compModule == VK_NULL_HANDLE)
         {
             LOG_ERROR("VulkanPipelineCache", "Failed to load compute shader for: {}", desc.debugName);
@@ -459,7 +565,10 @@ namespace vkvw
         VkPipeline pipeline = VK_NULL_HANDLE;
         VkResult res = vkCreateComputePipelines(context.Device(), nullptr, 1, &computePipelineInfo, nullptr, &pipeline);
 
-        vkDestroyShaderModule(context.Device(), compModule, nullptr);
+        if (!moduleCache)
+        {
+            vkDestroyShaderModule(context.Device(), compModule, nullptr);
+        }
 
         if (res != VK_SUCCESS || pipeline == VK_NULL_HANDLE)
         {
@@ -480,6 +589,9 @@ namespace vkvw
         vkDeviceWaitIdle(context.Device());
         std::lock_guard<std::mutex> lock(cacheMutex);
 
+        shadersStats = {};
+        ShaderModuleCache moduleCache;
+
         size_t reloaded = 0;
         size_t failed = 0;
 
@@ -491,7 +603,7 @@ namespace vkvw
                 continue;
             }
 
-            VkPipeline newPipeline = BuildGraphicsPipeline(desc, psoIt->second->GetLayout());
+            VkPipeline newPipeline = BuildGraphicsPipeline(desc, psoIt->second->GetLayout(), &moduleCache);
             if (newPipeline != VK_NULL_HANDLE)
             {
                 psoIt->second->ReplacePipeline(newPipeline);
@@ -512,7 +624,7 @@ namespace vkvw
                 continue;
             }
 
-            VkPipeline newPipeline = BuildComputePipeline(desc, psoIt->second->GetLayout());
+            VkPipeline newPipeline = BuildComputePipeline(desc, psoIt->second->GetLayout(), &moduleCache);
             if (newPipeline != VK_NULL_HANDLE)
             {
                 psoIt->second->ReplacePipeline(newPipeline);
@@ -524,6 +636,17 @@ namespace vkvw
                 ++failed;
             }
         }
+
+        for (auto& [key, module] : moduleCache)
+        {
+            if (module != VK_NULL_HANDLE)
+            {
+                vkDestroyShaderModule(context.Device(), module, nullptr);
+            }
+        }
+
+        shadersStats.reloadedCount = static_cast<uint32_t>(reloaded);
+        shadersStats.failedCount = static_cast<uint32_t>(failed);
 
         LOG_INFO("VulkanPipelineCache", "Reloaded {} pipelines ({} failed).", reloaded, failed);
     }
@@ -596,33 +719,132 @@ namespace vkvw
         return hash;
     }
 
-    VkShaderModule PipelineCache::CreateShaderModule(const std::string& path) const
+
+    VkShaderModule PipelineCache::CreateShaderModule(const std::string& path,
+                                                     VkShaderStageFlagBits stage,
+                                                     std::string_view entryPoint,
+                                                     ShaderModuleCache* moduleCache)
     {
-        auto code = ReadShaderFile(path);
-        if (code.empty() || code.size() % 4 != 0)
+        const bool isSpirv = IsSpirvPath(path);
+        const std::filesystem::path resolved = isSpirv ? std::filesystem::path(path) : ResolveSourceShaderPath(path);
+        const std::string normalizedKey = resolved.lexically_normal().generic_string();
+        ShaderModuleKey cacheKey{normalizedKey, stage, std::string(entryPoint)};
+
+        if (moduleCache)
         {
+            auto it = moduleCache->find(cacheKey);
+            if (it != moduleCache->end())
+            {
+                return it->second;
+            }
+        }
+
+        auto cacheResult = [&](VkShaderModule mod) -> VkShaderModule
+        {
+            if (moduleCache)
+            {
+                (*moduleCache)[cacheKey] = mod;
+            }
+            return mod;
+        };
+
+        const void* codePtr = nullptr;
+        size_t codeSize = 0;
+
+        // Keep backing storage alive until vkCreateShaderModule returns
+        std::vector<char> spvBytes;
+        ShaderCompilationResult compileResult;
+
+        if (isSpirv)
+        {
+            spvBytes = ReadShaderFile(path);
+            codePtr = spvBytes.data();
+            codeSize = spvBytes.size();
+        }
+        else {
+            compileResult = ShaderCompiler::CompileShader(
+                resolved,
+                entryPoint,
+                ToShaderStage(stage),
+                optimizeShaders
+            );
+
+            ShaderReloadEntry& entry = shadersStats.shaders[normalizedKey];
+            if (entry.path.empty())
+            {
+                entry.path = path;
+            }
+            entry.stages |= stage;
+            entry.compileMs += compileResult.compileMs;
+            uint32_t warnings = 0;
+            uint32_t errors = 0;
+            CountDiagnostics(compileResult.errorMessage, warnings, errors);
+            if (!compileResult.success && errors == 0)
+            {
+                errors = 1;
+            }
+            entry.warningCount += warnings;
+            entry.errorCount += errors;
+            if (!compileResult.errorMessage.empty())
+            {
+                if (!entry.diagnostics.empty())
+                {
+                    entry.diagnostics += '\n';
+                }
+                entry.diagnostics += compileResult.errorMessage;
+            }
+            entry.succeeded = entry.succeeded && compileResult.success;
+
+            if (!compileResult.success || !compileResult.spirvBytecode)
+            {
+                LOG_ERROR("VulkanPipelineCache", "Failed to compile shader '{}' ({}):\n{}",
+                          resolved.string(), entryPoint, compileResult.errorMessage);
+                return cacheResult(VK_NULL_HANDLE);
+            }
+
+            if (!compileResult.errorMessage.empty())
+            {
+                LOG_WARN("VulkanPipelineCache", "Shader warnings for '{}':\n{}",
+                         resolved.string(), compileResult.errorMessage);
+            }
+
+            codePtr = compileResult.spirvBytecode->getBufferPointer();
+            codeSize = compileResult.spirvBytecode->getBufferSize();
+        }
+
+        if (!codePtr || codeSize == 0 || (codeSize % 4) != 0)
+        {
+            if (!isSpirv)
+            {
+                shadersStats.shaders[normalizedKey].succeeded = false;
+            }
             LOG_ERROR("VulkanPipelineCache", "Invalid shader bytecode (empty or not multiple of 4): {}", path);
-            return VK_NULL_HANDLE;
+            return cacheResult(VK_NULL_HANDLE);
         }
 
         VkShaderModuleCreateInfo createInfo{
             .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
             .pNext = nullptr,
             .flags = 0,
-            .codeSize = code.size(),
-            .pCode = reinterpret_cast<const uint32_t*>(code.data())
+            .codeSize = codeSize,
+            .pCode = reinterpret_cast<const uint32_t*>(codePtr)
         };
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;
         VkResult res = vkCreateShaderModule(context.Device(), &createInfo, nullptr, &shaderModule);
         if (res != VK_SUCCESS)
         {
+            if (!isSpirv)
+            {
+                shadersStats.shaders[normalizedKey].succeeded = false;
+            }
             LOG_ERROR("VulkanPipelineCache", "vkCreateShaderModule failed for: {}", path);
-            return VK_NULL_HANDLE;
+            return cacheResult(VK_NULL_HANDLE);
         }
 
-        return shaderModule;
+        return cacheResult(shaderModule);
     }
+
 
     std::vector<char> PipelineCache::ReadShaderFile(const std::string& path)
     {
